@@ -1204,11 +1204,11 @@
               <span id="ex-trend-tag" style="color:var(--cyan);">R$</span>
             </div>
             <svg id="ex-trend-svg" viewBox="0 0 460 165" preserveAspectRatio="xMidYMid meet" style="width:100%; flex:1; min-height:112px; display:block;"></svg>
-            <div style="display:flex; gap:10px; font-family:var(--font-mono); font-size:0.59rem; color:var(--text-muted);">
+            <div style="display:flex; gap:10px; font-family:var(--font-mono); font-size:0.59rem; color:var(--text-muted); align-items:center;">
               <span>● <span style="color:var(--gain)">Ganhos</span></span>
               <span>● <span style="color:var(--loss)">Perdidos</span></span>
               <span>● <span style="color:var(--open)">Em andamento</span></span>
-              <span style="margin-left:auto; color:var(--cyan)">Topo = Total</span>
+              <span id="ex-trend-unit" style="margin-left:auto; color:var(--cyan)">Escala: R$ Mi</span>
             </div>
           </div>
           <button class="btn-ghost" data-goto="4" type="button" style="width:100%; padding:9px 16px; font-size:0.72rem;">EXPLORAR POR ESCOPO &amp; EQUIP. →</button>
@@ -2309,7 +2309,14 @@
         const mi = Number(parts[1]) - 1;
         return `${monthNames[mi] || parts[1]}/${parts[0].slice(2)}`;
       };
-      const fmtAxis = (v) => isVal ? fmtShortVal(v) : String(Math.round(v));
+      const fmtMi = (v) => {
+        if (!v) return '0';
+        const m = v / 1e6;
+        return m >= 100 ? String(Math.round(m)) : m.toFixed(1).replace('.', ',');
+      };
+      const fmtAxis = (v) => isVal ? fmtMi(v) : String(Math.round(v));
+      const unitEl = document.getElementById('ex-trend-unit');
+      if (unitEl) unitEl.textContent = isVal ? 'Escala: R$ milhões' : 'Topo = Total (Qtd)';
 
       let grid = '';
       for (let i = 0; i <= 3; i++) {
@@ -2326,11 +2333,11 @@
         const gVal = getG(m), pVal = getP(m), aVal = getA(m), tVal = Math.max(getT(m), gVal + pVal + aVal);
         const hg = (gVal / maxV) * ch, hp = (pVal / maxV) * ch, ha = (aVal / maxV) * ch;
         const hTot = hg + hp + ha;
-        const r = Math.min(5.5, bw / 2);
+        const r = 2.5;
         const yG = baseY - hg, yP = yG - hp, yA = baseY - hTot;
         const cid = `exclip_${i}`;
         const lbl = fmtM(m.m);
-        const topTxt = isVal ? fmtShortVal(tVal) : String(m.t || 0);
+        const topTxt = isVal ? fmtMi(tVal) : String(m.t || 0);
         const tip = `${lbl} — Total: ${fmtBRL(m.vt)} (${m.t}) | Ganhos: ${fmtBRL(m.vg)} (${m.g}) | Perdidos: ${fmtBRL(m.vp)} (${m.p}) | Em andamento: ${fmtBRL(m.va)} (${m.a})`;
 
         if (hTot > 0) {
