@@ -63,12 +63,21 @@
     .card:nth-child(2n)::before { animation-delay: -2.8s; --glow: rgba(16,245,160,0.9); }
     .card:nth-child(3n)::before { animation-delay: -5.4s; --glow: rgba(255,176,32,0.9); }
     .thumb {
-      height: 112px; border-radius: 14px; padding: 14px;
-      display: flex; flex-direction: column; justify-content: space-between;
-      border: 1px solid rgba(255,255,255,0.08); position: relative; overflow: hidden;
+      aspect-ratio: 16 / 9; width: 100%; border-radius: 14px;
+      border: 1px solid rgba(255,255,255,0.12); position: relative; overflow: hidden;
+      background: #06182f;
     }
-    .thumb-tag { font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; font-weight: 700; letter-spacing: 0.1em; color: rgba(255,255,255,0.85); }
-    .thumb-big { font-family: 'Chakra Petch', sans-serif; font-size: 1.35rem; font-weight: 700; }
+    .thumb img {
+      width: 100%; height: 100%; object-fit: cover; display: block;
+      transition: transform 0.35s cubic-bezier(0.16,1,0.3,1);
+    }
+    .card:hover .thumb img { transform: scale(1.045); }
+    .thumb-tag {
+      position: absolute; left: 10px; top: 10px; padding: 3px 8px; border-radius: 999px;
+      background: rgba(6,20,40,0.78); border: 1px solid rgba(255,255,255,0.18);
+      backdrop-filter: blur(8px);
+      font-family: 'JetBrains Mono', monospace; font-size: 0.58rem; font-weight: 700; letter-spacing: 0.08em; color: #fff;
+    }
     .badges { display: flex; gap: 6px; flex-wrap: wrap; }
     .badge {
       font-family: 'JetBrains Mono', monospace; font-size: 0.62rem; font-weight: 700; padding: 3px 9px; border-radius: 999px;
@@ -121,33 +130,27 @@
         title: 'Inteligência Comercial: Perdas & Oportunidades',
         cat: 'comercial', remote: true,
         tag: 'BITRIX24 · 10 SLIDES',
-        hero: 'R$ 2,65 Bi · 2026',
-        bg: 'linear-gradient(135deg, rgba(9,34,65,0.96), rgba(20,73,87,0.92))',
-        accent: '#22d3ee',
+        thumb: './thumbs/funil-perdas.jpg',
         desc: 'Funil completo, palco 3D dos executivos com logo na farda, fluxo mensal interativo, escopos, equipamentos, matriz de oportunidades e Lifetime.',
         tv: './cordeiro/funil-perdas/',
         ctrl: './cordeiro/funil-perdas/controle/',
-        badges: ['10 SLIDES', 'CONTROLE MOBILE', 'ATUALIZADO 28/12']
+        badges: ['10 SLIDES', 'CONTROLE MOBILE', 'ORBITAL FUTURISTA']
       },
       {
         title: 'RMR Comercial — Versão Dinâmica',
         cat: 'conselho', remote: true,
         tag: 'RMR · 8 SLIDES',
-        hero: '54,7% da Meta',
-        bg: 'linear-gradient(135deg, rgba(6,38,52,0.96), rgba(16,110,92,0.88))',
-        accent: '#10f5a0',
+        thumb: './thumbs/rmr.jpg',
         desc: 'Nova versão dinâmica em slides da RMR: termômetro anual, metas × realizado por unidade, funil ativo, cobertura de gap e ritmo 2025 × 2026.',
         tv: './cordeiro/rmr/',
         ctrl: './cordeiro/rmr/controle/',
-        badges: ['8 SLIDES', 'CONTROLE MOBILE', 'NOVA VERSÃO']
+        badges: ['8 SLIDES', 'CONTROLE MOBILE', 'BOARDROOM LIGHT']
       },
       {
         title: 'Conselho — 5º Bimestre 2026',
         cat: 'conselho', remote: false,
         tag: 'CONSELHO · 7 SLIDES',
-        hero: 'R$ 98,9 Mi YTD',
-        bg: 'linear-gradient(135deg, rgba(11,29,58,0.96), rgba(26,74,132,0.9))',
-        accent: '#ffd176',
+        thumb: './thumbs/conselho-5bim-2026.jpg',
         desc: 'Cópia integral da apresentação executiva do Conselho (5º Bimestre 2026): metas anuais, funil, cobertura de gap, receita mensal e critérios.',
         tv: './cordeiro/conselho-5bim-2026/',
         ctrl: null,
@@ -157,9 +160,7 @@
         title: 'Comercial — Negócios Fechados 2026',
         cat: 'comercial', remote: false,
         tag: 'FECHADOS · 9 SLIDES',
-        hero: 'R$ 47,0 Mi · 195 ganhos',
-        bg: 'linear-gradient(135deg, rgba(10,36,64,0.96), rgba(18,90,110,0.9))',
-        accent: '#6ef9c4',
+        thumb: './thumbs/fechados-2026.jpg',
         desc: 'Cópia integral da apresentação de negócios fechados em 2026: ganhos por mês, ranking, top 10 contratos, taxa de conversão e governança.',
         tv: './cordeiro/fechados-2026/',
         ctrl: null,
@@ -179,9 +180,9 @@
       document.getElementById('count-badge').textContent = `${list.length} APRESENTAÇ${list.length === 1 ? 'ÃO' : 'ÕES'}`;
       g.innerHTML = list.map(d => `
         <article class="card">
-          <div class="thumb" style="background:${d.bg}">
+          <div class="thumb">
+            <img src="${d.thumb}" alt="Capa de ${d.title}" loading="lazy" />
             <span class="thumb-tag">${d.tag}</span>
-            <span class="thumb-big" style="color:${d.accent}">${d.hero}</span>
           </div>
           <div class="badges">${d.badges.map((b, i) => `<span class="badge${b.includes('CONTROLE')||b.includes('NOVA')?' live':b.includes('CÓPIA')?' copy':''}">${b}</span>`).join('')}</div>
           <div class="title">${d.title}</div>
