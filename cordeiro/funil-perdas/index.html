@@ -2067,8 +2067,9 @@
         const shortName = e.isLegacy ? 'Desativados' : e.name.split(' ')[0];
         const sel = e.name === selectedExecName ? ' selected' : '';
         const leg = e.isLegacy ? ' legacy' : '';
-        const conv = (e && e.vt > 0) ? (e.vg / e.vt * 100) : 0;
-        return `<button type="button" class="exec-col${sel}${leg}" data-exec="${escHtml(e.name)}" data-rank="${idx + 1}" title="Tecla ${idx + 1} · ${escHtml(e.name)} — ${fmtBRL(e.vp)} (${fmtInt(e.p)} perd.) · Conv. R$ ${fmtPct(conv)}">
+        const closedV = (e.vg || 0) + (e.vp || 0);
+        const conv = closedV > 0 ? (e.vg / closedV * 100) : 0;
+        return `<button type="button" class="exec-col${sel}${leg}" data-exec="${escHtml(e.name)}" data-rank="${idx + 1}" title="Tecla ${idx + 1} · ${escHtml(e.name)} — ${fmtBRL(e.vp)} (${fmtInt(e.p)} perd.) · Conv. R$ ${fmtPct(conv)} (Farol)">
           <div class="exec-avatar-wrap">
             ${avatarMarkup(e.avatar, e.name)}
             <span class="exec-rank">${idx + 1}</span>
@@ -2224,7 +2225,8 @@
       const src = mObj || e;
       const tot = src.t || 0, g = src.g || 0, p = src.p || 0, a = src.a || 0;
       const vt = src.vt || 0, vg = src.vg || 0, vp = src.vp || 0, va = src.va || 0;
-      const convVal = vt > 0 ? (vg / vt * 100) : 0;
+      const closedV = vg + vp;
+      const convVal = closedV > 0 ? (vg / closedV * 100) : 0;
       const wrEl = document.getElementById('ex-wr-badge');
       const monthNames = ['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
       const fmtMonthLbl = (ym) => {
@@ -2240,7 +2242,7 @@
       }
       if (wrEl) {
         wrEl.textContent = `CONV. ${fmtPct(convVal)}`;
-        wrEl.title = (mObj ? `[${fmtMonthLbl(mObj.m)}] ` : '') + `Valor Ganhos (${fmtBRL(vg)}) ÷ Valor Total (${fmtBRL(vt)})`;
+        wrEl.title = (mObj ? `[${fmtMonthLbl(mObj.m)}] ` : '') + `Regra Farol R$: Ganhos (${fmtBRL(vg)}) ÷ [Ganhos + Perdidos] (${fmtBRL(closedV)})`;
       }
       document.getElementById('ex-t-main').textContent = isVal ? fmtBRL(vt) : fmtInt(tot);
       document.getElementById('ex-t-sub').textContent = isVal ? `${fmtInt(tot)} negócios` : fmtBRL(vt);
