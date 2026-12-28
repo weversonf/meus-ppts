@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js" defer></script>
   <style>
     :root {
       --cyan: #22d3ee;
@@ -192,14 +192,21 @@
       '06 Equip.', '07 Matriz', '08 Motivos', '09 Lifetime', '10 Ação'
     ];
     let state = { slide: 0, total: 10, year: '2026', metric: 'val', execName: '', execs: [], tab: 'motivos', modalOpen: false, laser: false };
-    let conn = null;
-    let peer = null;
+    let mqttClient = null;
+    let mqttReady = false;
+    let currentCode = '';
+    let helloTimer = null;
+    let lastMoveSent = 0;
     let sens = 1.4;
     const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('cordeiro-orbital-rc') : null;
 
     const buzz = (ms = 12) => { try { navigator.vibrate?.(ms); } catch (_) {} };
     const send = (msg) => {
-      try { if (conn && conn.open) conn.send(msg); } catch (_) {}
+      try {
+        if (mqttClient && mqttReady && currentCode) {
+          mqttClient.publish(`cordeiro-orbital-v2/${currentCode}/cmd`, JSON.stringify(msg), { qos: 0 });
+        }
+      } catch (_) {}
       try { if (bc) bc.postMessage(msg); } catch (_) {}
     };
 
@@ -213,7 +220,7 @@
       const el = document.getElementById('status');
       el.classList.toggle('ok', ok);
       document.getElementById('status-txt').textContent = txt;
-      document.getElementById('pair-row').classList.toggle('hidden', ok && conn && conn.open);
+      document.getElementById('pair-row').classList.toggle('hidden', ok && mqttReady);
     }
 
     function renderCtx() {
@@ -276,7 +283,7 @@
     if (bc) {
       bc.onmessage = (ev) => {
         if (ev.data && ev.data.type === 'state') {
-          if (!conn || !conn.open) setStatus(true, 'CONECTADO (LOCAL)');
+          if (!mqttReady) setStatus(true, 'CONECTADO (LOCAL)');
           applyState(ev.data);
         }
       };
@@ -336,7 +343,11 @@
       lastX = t.clientX; lastY = t.clientY;
       dot.style.left = Math.max(0, Math.min(r.width, t.clientX - r.left)) + 'px';
       dot.style.top = Math.max(0, Math.min(r.height, t.clientY - r.top)) + 'px';
-      send({ type: 'pointer', dx, dy });
+      const now = Date.now();
+      if (now - lastMoveSent >= 28) {
+        lastMoveSent = now;
+        send({ type: 'pointer', dx, dy });
+      }
     }, { passive: false });
 
     pad.addEventListener('touchend', (e) => {
@@ -371,21 +382,71 @@
     function connect(code) {
       const clean = String(code || '').replace(/\D/g, '').slice(0, 4);
       if (clean.length !== 4) { setStatus(false, 'DIGITE 4 DÍGITOS'); return; }
-      if (!window.Peer) { setStatus(false, 'SEM INTERNET (SÓ LOCAL)'); return; }
+      if (!window.mqtt) { setStatus(false, 'SEM INTERNET (SÓ LOCAL)'); return; }
+      currentCode = clean;
+      mqttReady = false;
+      if (helloTimer) { clearInterval(helloTimer); helloTimer = null; }
       setStatus(false, 'CONECTANDO...');
-      try {
-        if (peer) peer.destroy();
-        peer = new Peer();
-        peer.on('open', () => {
-          conn = peer.connect(RC_PREFIX + clean, { reliable: true });
-          conn.on('open', () => { setStatus(true, 'CONECTADO À TV'); buzz(25); conn.send({ type: 'hello' }); });
-          conn.on('data', applyState);
-          conn.on('close', () => { setStatus(false, 'DESCONECTADO'); conn = null; });
-        });
-        peer.on('error', () => setStatus(false, 'TV NÃO ENCONTRADA'));
-      } catch (_) {
-        setStatus(false, 'ERRO DE CONEXÃO');
-      }
+
+      const brokers = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+      let bIdx = 0;
+      let tvReplied = false;
+
+      const startBroker = () => {
+        const url = brokers[bIdx];
+        const clientId = 'cordeiro-rc-' + clean + '-' + Math.random().toString(16).slice(2, 8);
+        try {
+          if (mqttClient) { try { mqttClient.end(true); } catch (_) {} }
+          mqttClient = mqtt.connect(url, { clientId, connectTimeout: 6000, reconnectPeriod: 3000, clean: true });
+          const topicState = `cordeiro-orbital-v2/${clean}/state`;
+          const topicCmd = `cordeiro-orbital-v2/${clean}/cmd`;
+
+          mqttClient.on('connect', () => {
+            mqttReady = true;
+            mqttClient.subscribe(topicState, { qos: 0 });
+            mqttClient.publish(topicCmd, JSON.stringify({ type: 'hello' }), { qos: 0 });
+            setStatus(false, 'BUSCANDO TV...');
+            let tries = 0;
+            helloTimer = setInterval(() => {
+              tries++;
+              if (tvReplied || !mqttReady || tries > 8) {
+                clearInterval(helloTimer); helloTimer = null;
+                if (!tvReplied && mqttReady) setStatus(false, 'TV NÃO RESPONDEU');
+                return;
+              }
+              mqttClient.publish(topicCmd, JSON.stringify({ type: 'hello' }), { qos: 0 });
+            }, 1200);
+          });
+
+          mqttClient.on('message', (topic, payload) => {
+            if (topic !== topicState) return;
+            try {
+              const data = JSON.parse(payload.toString());
+              if (data && data.type === 'state') {
+                if (!tvReplied) {
+                  tvReplied = true;
+                  if (helloTimer) { clearInterval(helloTimer); helloTimer = null; }
+                  buzz(25);
+                }
+                setStatus(true, 'CONECTADO À TV');
+                applyState(data);
+              }
+            } catch (_) {}
+          });
+
+          mqttClient.on('error', () => {
+            if (!mqttReady && bIdx < brokers.length - 1) {
+              bIdx++;
+              startBroker();
+            } else if (!mqttReady) {
+              setStatus(false, 'ERRO DE CONEXÃO');
+            }
+          });
+        } catch (_) {
+          setStatus(false, 'ERRO DE CONEXÃO');
+        }
+      };
+      startBroker();
     }
 
     document.getElementById('btn-connect').onclick = () => connect(document.getElementById('code-input').value);

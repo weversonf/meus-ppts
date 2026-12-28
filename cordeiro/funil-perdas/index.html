@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" defer></script>
+  <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js" defer></script>
   <style>
     :root {
       --bg-void: #071b33;
@@ -2983,11 +2983,14 @@
     rcModal.addEventListener('click', (e) => { if (e.target === rcModal) rcModal.classList.remove('open'); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && rcModal.classList.contains('open')) rcModal.classList.remove('open'); });
 
-    let rcConn = null;
+    let rcMqtt = null;
+    let rcMqttConnected = false;
     let rcLastHover = null;
     let rcLaserVisible = false;
     let rcPX = window.innerWidth / 2, rcPY = window.innerHeight / 2;
     const rcBC = ('BroadcastChannel' in window) ? new BroadcastChannel('cordeiro-orbital-rc') : null;
+    const rcTopicCmd = `cordeiro-orbital-v2/${rcCode}/cmd`;
+    const rcTopicState = `cordeiro-orbital-v2/${rcCode}/state`;
 
     function rcBuildState() {
       const execs = (window.__orderedExecs || []).map((e, i) => ({
@@ -3010,7 +3013,7 @@
     }
     function rcSendState() {
       const st = rcBuildState();
-      try { if (rcConn && rcConn.open) rcConn.send(st); } catch (_) {}
+      try { if (rcMqtt && rcMqttConnected) rcMqtt.publish(rcTopicState, JSON.stringify(st), { qos: 0 }); } catch (_) {}
       try { if (rcBC) rcBC.postMessage(st); } catch (_) {}
     }
 
@@ -3051,7 +3054,7 @@
     function rcHandleCmd(msg) {
       if (!msg || typeof msg !== 'object') return;
       switch (msg.type) {
-        case 'hello': rcSendState(); break;
+        case 'hello': rcSetConnected(true, 'Celular conectado!'); rcSendState(); break;
         case 'next': goTo(currentSlide + 1); rcSendState(); break;
         case 'prev': goTo(currentSlide - 1); rcSendState(); break;
         case 'goto': if (typeof msg.slide === 'number') goTo(msg.slide); rcSendState(); break;
@@ -3136,24 +3139,41 @@
     closeDrill = function() { _origCloseDrill(); rcSendState(); };
 
     window.addEventListener('load', () => {
-      if (!window.Peer) return;
-      try {
-        const peer = new Peer(RC_PREFIX + rcCode);
-        peer.on('open', () => {
+      if (!window.mqtt) {
+        const txt = document.getElementById('rc-status-txt');
+        if (txt) txt.textContent = 'Modo local (sem internet)';
+        return;
+      }
+      const brokers = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+      let bIdx = 0;
+      const startBroker = () => {
+        const url = brokers[bIdx];
+        const clientId = 'cordeiro-tv-' + rcCode + '-' + Math.random().toString(16).slice(2, 8);
+        try {
+          if (rcMqtt) { try { rcMqtt.end(true); } catch (_) {} }
+          rcMqtt = mqtt.connect(url, { clientId, connectTimeout: 6000, reconnectPeriod: 3000, clean: true });
           const txt = document.getElementById('rc-status-txt');
-          if (txt && !rcConn) txt.textContent = 'Pronto! Aguardando celular...';
-        });
-        peer.on('connection', (conn) => {
-          rcConn = conn;
-          conn.on('open', () => { rcSetConnected(true, 'Celular conectado!'); rcSendState(); });
-          conn.on('data', rcHandleCmd);
-          conn.on('close', () => { rcConn = null; rcSetConnected(false, 'Celular desconectado.'); });
-        });
-        peer.on('error', (err) => {
-          const txt = document.getElementById('rc-status-txt');
-          if (txt && err && err.type !== 'peer-unavailable') txt.textContent = 'Modo local (BroadcastChannel)';
-        });
-      } catch (_) {}
+          rcMqtt.on('connect', () => {
+            rcMqttConnected = true;
+            rcMqtt.subscribe(rcTopicCmd, { qos: 0 });
+            if (txt && !document.getElementById('btn-rc')?.classList.contains('connected')) {
+              txt.textContent = 'Pronto! Aponte a câmera ou digite o código.';
+              txt.style.color = 'var(--cyan)';
+            }
+          });
+          rcMqtt.on('message', (topic, payload) => {
+            if (topic !== rcTopicCmd) return;
+            try { rcHandleCmd(JSON.parse(payload.toString())); } catch (_) {}
+          });
+          rcMqtt.on('error', () => {
+            if (!rcMqttConnected && bIdx < brokers.length - 1) {
+              bIdx++;
+              startBroker();
+            }
+          });
+        } catch (_) {}
+      };
+      startBroker();
     });
   </script>
 </body>
