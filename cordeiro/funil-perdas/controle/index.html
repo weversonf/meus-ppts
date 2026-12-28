@@ -171,17 +171,28 @@
   </section>
 
   <section class="card pad-card">
-    <div class="label"><span>MOUSE PAD / LASER</span><span id="laser-state">OFF</span></div>
+    <div class="label">
+      <span>MOUSE PAD / LASER</span>
+      <span style="display:inline-flex; gap:6px; align-items:center;">
+        <button class="chip active" id="mode-rel" type="button" style="padding:3px 9px; font-size:0.58rem;">TRACKPAD</button>
+        <button class="chip" id="mode-abs" type="button" style="padding:3px 9px; font-size:0.58rem;">DIRETO 16:9</button>
+        <span id="laser-state" style="min-width:22px; text-align:right;">OFF</span>
+      </span>
+    </div>
     <div id="touchpad">
-      <span>ARRASTE = MOVER LASER<br/>TOQUE = CLICAR NA TV</span>
+      <span id="pad-hint">ARRASTE = MOVER LASER (PRECISÃO)<br/>TOQUE = CLICAR · 2 DEDOS = ROLAR</span>
       <div id="pad-dot"></div>
     </div>
     <div class="pad-actions">
       <button class="btn" id="btn-laser" type="button">LASER</button>
       <button class="btn primary" id="btn-click" type="button">CLICK</button>
+      <button class="btn" id="btn-center" type="button" title="Centralizar laser">⊕</button>
       <button class="btn" id="btn-sc-up" type="button">▲</button>
       <button class="btn" id="btn-sc-dn" type="button">▼</button>
-      <button class="btn" id="btn-sens" type="button">1.4×</button>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px; font-family:'JetBrains Mono',monospace; font-size:0.6rem; color:var(--muted);">
+      <span>SENSIBILIDADE</span>
+      <button class="chip" id="btn-sens" type="button" style="padding:3px 10px;">1.5×</button>
     </div>
   </section>
 
@@ -300,15 +311,70 @@
     document.getElementById('btn-click').onclick = () => { buzz(18); send({ type: 'click' }); };
     document.getElementById('btn-sc-up').onclick = () => { buzz(8); send({ type: 'scroll', dy: -220 }); };
     document.getElementById('btn-sc-dn').onclick = () => { buzz(8); send({ type: 'scroll', dy: 220 }); };
+    document.getElementById('btn-center').onclick = () => { buzz(12); send({ type: 'center' }); };
     document.getElementById('btn-sens').onclick = (ev) => {
-      sens = sens >= 2.2 ? 0.9 : Number((sens + 0.5).toFixed(1));
+      sens = sens >= 2.5 ? 1.0 : Number((sens + 0.5).toFixed(1));
       ev.currentTarget.textContent = sens + '×';
     };
 
-    // Trackpad logic: 1-finger drag moves TV laser + triggers hovers; quick tap clicks; 2-finger vertical scrolls
+    // Improved Trackpad: accumulated deltas (ZERO dropped movement!), smooth acceleration, AND Direct 16:9 absolute mode!
     const pad = document.getElementById('touchpad');
     const dot = document.getElementById('pad-dot');
+    const padHint = document.getElementById('pad-hint');
+    let padMode = 'rel'; // 'rel' = MacBook trackpad, 'abs' = direct 16:9 TV map
+    const setPadMode = (m) => {
+      padMode = m;
+      document.getElementById('mode-rel').classList.toggle('active', m === 'rel');
+      document.getElementById('mode-abs').classList.toggle('active', m === 'abs');
+      padHint.innerHTML = m === 'abs'
+        ? 'MODO DIRETO 16:9<br/>ONDE VOCÊ TOCAR = LASER NA TV'
+        : 'ARRASTE = MOVER LASER (PRECISÃO)<br/>TOQUE = CLICAR · 2 DEDOS = ROLAR';
+      pad.style.aspectRatio = m === 'abs' ? '16 / 9' : '';
+      buzz(10);
+    };
+    document.getElementById('mode-rel').onclick = () => setPadMode('rel');
+    document.getElementById('mode-abs').onclick = () => setPadMode('abs');
+
     let lastX = 0, lastY = 0, startT = 0, moved = 0, twoLastY = 0;
+    let accDX = 0, accDY = 0, lastAbsX = null, lastAbsY = null, flushTimer = null;
+
+    const flushPointer = () => {
+      if (padMode === 'abs' && lastAbsX !== null) {
+        send({ type: 'pointer', x: lastAbsX, y: lastAbsY });
+        lastAbsX = null; lastAbsY = null;
+      } else if (accDX !== 0 || accDY !== 0) {
+        send({ type: 'pointer', dx: accDX, dy: accDY });
+        accDX = 0; accDY = 0;
+      }
+      flushTimer = null;
+    };
+    const scheduleFlush = () => {
+      if (!flushTimer) flushTimer = setTimeout(flushPointer, 24);
+    };
+
+    const queueAbs = (clientX, clientY) => {
+      const r = pad.getBoundingClientRect();
+      const nx = Math.max(0, Math.min(1, (clientX - r.left) / r.width));
+      const ny = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
+      dot.style.left = (nx * r.width) + 'px';
+      dot.style.top = (ny * r.height) + 'px';
+      dot.style.opacity = '1';
+      lastAbsX = nx; lastAbsY = ny;
+      scheduleFlush();
+    };
+
+    const queueRel = (dxPx, dyPx, clientX, clientY) => {
+      const r = pad.getBoundingClientRect();
+      // Gentle acceleration: small drags stay super precise, fast flicks cross the TV easily
+      const spd = Math.hypot(dxPx, dyPx);
+      const accel = 1 + Math.min(1.6, spd / 26);
+      accDX += (dxPx / r.width) * sens * accel;
+      accDY += (dyPx / r.height) * sens * accel;
+      dot.style.left = Math.max(0, Math.min(r.width, clientX - r.left)) + 'px';
+      dot.style.top = Math.max(0, Math.min(r.height, clientY - r.top)) + 'px';
+      dot.style.opacity = '1';
+      scheduleFlush();
+    };
 
     pad.addEventListener('touchstart', (e) => {
       e.preventDefault();
@@ -319,38 +385,36 @@
       const t = e.touches[0];
       lastX = t.clientX; lastY = t.clientY;
       startT = Date.now(); moved = 0;
-      const r = pad.getBoundingClientRect();
-      dot.style.left = (t.clientX - r.left) + 'px';
-      dot.style.top = (t.clientY - r.top) + 'px';
-      dot.style.opacity = '1';
       send({ type: 'laser', on: true });
+      if (padMode === 'abs') queueAbs(t.clientX, t.clientY);
+      else {
+        const r = pad.getBoundingClientRect();
+        dot.style.left = (t.clientX - r.left) + 'px';
+        dot.style.top = (t.clientY - r.top) + 'px';
+        dot.style.opacity = '1';
+      }
     }, { passive: false });
 
     pad.addEventListener('touchmove', (e) => {
       e.preventDefault();
       if (e.touches.length === 2) {
         const cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
-        const dy = (twoLastY - cy) * 2.2;
+        const dy = (twoLastY - cy) * 2.4;
         twoLastY = cy;
         send({ type: 'scroll', dy });
         return;
       }
       const t = e.touches[0];
-      const r = pad.getBoundingClientRect();
-      const dx = (t.clientX - lastX) / r.width * sens;
-      const dy = (t.clientY - lastY) / r.height * sens;
-      moved += Math.abs(t.clientX - lastX) + Math.abs(t.clientY - lastY);
+      const dxPx = t.clientX - lastX;
+      const dyPx = t.clientY - lastY;
+      moved += Math.abs(dxPx) + Math.abs(dyPx);
       lastX = t.clientX; lastY = t.clientY;
-      dot.style.left = Math.max(0, Math.min(r.width, t.clientX - r.left)) + 'px';
-      dot.style.top = Math.max(0, Math.min(r.height, t.clientY - r.top)) + 'px';
-      const now = Date.now();
-      if (now - lastMoveSent >= 28) {
-        lastMoveSent = now;
-        send({ type: 'pointer', dx, dy });
-      }
+      if (padMode === 'abs') queueAbs(t.clientX, t.clientY);
+      else queueRel(dxPx, dyPx, t.clientX, t.clientY);
     }, { passive: false });
 
     pad.addEventListener('touchend', (e) => {
+      if (flushTimer) { clearTimeout(flushTimer); flushPointer(); }
       dot.style.opacity = '0';
       if (e.touches.length === 0 && Date.now() - startT < 260 && moved < 10) {
         buzz(18);
@@ -358,24 +422,26 @@
       }
     });
 
-    // Desktop mouse fallback for testing the touchpad on PC
+    // Desktop mouse fallback for testing on PC
     let mouseDown = false;
     pad.addEventListener('mousedown', (e) => {
       mouseDown = true; lastX = e.clientX; lastY = e.clientY; startT = Date.now(); moved = 0;
       send({ type: 'laser', on: true });
+      if (padMode === 'abs') queueAbs(e.clientX, e.clientY);
     });
     window.addEventListener('mousemove', (e) => {
       if (!mouseDown) return;
-      const r = pad.getBoundingClientRect();
-      const dx = (e.clientX - lastX) / r.width * sens;
-      const dy = (e.clientY - lastY) / r.height * sens;
-      moved += Math.abs(e.clientX - lastX) + Math.abs(e.clientY - lastY);
+      const dxPx = e.clientX - lastX, dyPx = e.clientY - lastY;
+      moved += Math.abs(dxPx) + Math.abs(dyPx);
       lastX = e.clientX; lastY = e.clientY;
-      send({ type: 'pointer', dx, dy });
+      if (padMode === 'abs') queueAbs(e.clientX, e.clientY);
+      else queueRel(dxPx, dyPx, e.clientX, e.clientY);
     });
     window.addEventListener('mouseup', () => {
       if (!mouseDown) return;
       mouseDown = false;
+      if (flushTimer) { clearTimeout(flushTimer); flushPointer(); }
+      dot.style.opacity = '0';
       if (Date.now() - startT < 260 && moved < 8) send({ type: 'click' });
     });
 

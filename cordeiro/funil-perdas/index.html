@@ -703,11 +703,12 @@
 
     /* Remote Control Receiver (TV Laser + Pairing Modal) */
     #rc-laser {
-      position: fixed; left: 0; top: 0; width: 22px; height: 22px; margin: -11px 0 0 -11px;
+      position: fixed; left: 0; top: 0; width: 20px; height: 20px; margin: -10px 0 0 -10px;
       border-radius: 50%; z-index: 220; pointer-events: none; opacity: 0;
-      background: radial-gradient(circle, #ffffff 0%, #22d3ee 32%, rgba(28,200,160,0.28) 65%, transparent 100%);
-      box-shadow: 0 0 18px 4px rgba(34,211,238,0.8), 0 0 36px 8px rgba(28,200,160,0.45);
-      transition: opacity 0.2s ease, transform 0.06s linear;
+      background: radial-gradient(circle, #ffffff 0%, #22d3ee 36%, rgba(28,200,160,0.34) 68%, transparent 100%);
+      box-shadow: 0 0 18px 4px rgba(34,211,238,0.85), 0 0 36px 8px rgba(28,200,160,0.45);
+      transition: opacity 0.16s ease;
+      will-change: transform;
     }
     #rc-laser.visible { opacity: 1; }
     #rc-laser.pulse::after {
@@ -3107,11 +3108,24 @@
             rcLastHover = null;
           }
           rcSendState(); break;
+        case 'center':
+          rcLaserVisible = true;
+          rcLaser.classList.add('visible');
+          rcPX = window.innerWidth / 2;
+          rcPY = window.innerHeight / 2;
+          rcLaser.style.transform = `translate3d(${rcPX.toFixed(1)}px, ${rcPY.toFixed(1)}px, 0)`;
+          rcDispatchHover(rcPX, rcPY);
+          break;
         case 'pointer':
           rcLaserVisible = true;
           rcLaser.classList.add('visible');
-          rcPX = Math.max(0, Math.min(window.innerWidth - 1, msg.dx !== undefined ? rcPX + msg.dx * window.innerWidth : msg.x * window.innerWidth));
-          rcPY = Math.max(0, Math.min(window.innerHeight - 1, msg.dy !== undefined ? rcPY + msg.dy * window.innerHeight : msg.y * window.innerHeight));
+          if (msg.dx !== undefined || msg.dy !== undefined) {
+            rcPX = Math.max(0, Math.min(window.innerWidth - 1, rcPX + (msg.dx || 0) * window.innerWidth));
+            rcPY = Math.max(0, Math.min(window.innerHeight - 1, rcPY + (msg.dy || 0) * window.innerHeight));
+          } else {
+            rcPX = Math.max(0, Math.min(window.innerWidth - 1, (msg.x || 0) * window.innerWidth));
+            rcPY = Math.max(0, Math.min(window.innerHeight - 1, (msg.y || 0) * window.innerHeight));
+          }
           rcLaser.style.transform = `translate3d(${rcPX.toFixed(1)}px, ${rcPY.toFixed(1)}px, 0)`;
           rcDispatchHover(rcPX, rcPY);
           break;
