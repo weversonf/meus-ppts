@@ -6,7 +6,7 @@
   <title>RMR Comercial // 5º Bimestre 2026 — Grupo Cordeiro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@300;400;500;700&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js" defer></script>
   <style>
     @keyframes floatSlow { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
@@ -35,9 +35,9 @@
       --loss-bg: #fdecef;
       --warn: #d97706;
       --warn-bg: #fef3e2;
-      --display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
-      --body: 'Plus Jakarta Sans', system-ui, sans-serif;
-      --mono: 'JetBrains Mono', ui-monospace, monospace;
+      --display: 'Ubuntu', system-ui, sans-serif;
+      --body: 'Ubuntu', system-ui, sans-serif;
+      --mono: 'Ubuntu', system-ui, sans-serif;
       --ease: cubic-bezier(0.16, 1, 0.3, 1);
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -112,9 +112,44 @@
     .pill-tag.gain { background: var(--gain-bg); color: var(--gain); }
     .pill-tag.loss { background: var(--loss-bg); color: var(--loss); }
 
-    /* SLIDE 1: Dramatic Full-bleed Navy → Cobalt Cover */
-    .slide[data-slide="0"] { padding: 0; background: linear-gradient(128deg, #05132d 0%, #0b265a 54%, #1657e6 100%); color: #fff; }
-    .cover-wrap { position: relative; width: 100%; max-width: 1380px; margin: 0 auto; height: 100%; display: grid; grid-template-columns: 1.18fr 0.82fr; align-items: center; padding: 0 56px; gap: 40px; }
+    /* SLIDE 1: Dramatic Full-bleed Crane Photo + Parallax Cover */
+    .slide[data-slide="0"] { padding: 0; background: #05132d; color: #fff; overflow: hidden; }
+    .cov-photo {
+      position: absolute; inset: -4%; z-index: 0;
+      background: url('./img/crane-wind.jpg') center 38% / cover no-repeat;
+      will-change: transform;
+      filter: saturate(1.08) contrast(1.05);
+    }
+    .cov-scrim {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background:
+        linear-gradient(102deg, rgba(5,19,45,0.95) 0%, rgba(7,26,64,0.88) 42%, rgba(16,66,178,0.46) 72%, rgba(5,19,45,0.48) 100%),
+        linear-gradient(180deg, rgba(5,19,45,0.42) 0%, transparent 45%, rgba(5,19,45,0.72) 100%);
+    }
+    .cover-wrap { position: relative; z-index: 2; width: 100%; max-width: 1380px; margin: 0 auto; height: 100%; display: grid; grid-template-columns: 1.18fr 0.82fr; align-items: center; padding: 0 56px; gap: 40px; }
+    .px-layer { will-change: transform; }
+    .slide-photo-bg {
+      position: absolute; inset: -4%; z-index: 0; pointer-events: none;
+      background: url('./img/crane-wind.jpg') right center / cover no-repeat;
+      opacity: 0.065; filter: grayscale(20%) contrast(1.05);
+      will-change: transform;
+    }
+    .eng-hero {
+      position: relative; overflow: hidden;
+      border-radius: 24px; padding: 32px; color: #fff; display: flex; flex-direction: column; justify-content: space-between;
+      background: #0b265a;
+      box-shadow: 0 24px 60px rgba(22,87,230,0.28);
+    }
+    .eng-hero-photo {
+      position: absolute; inset: -6%; z-index: 0;
+      background: url('./img/crane-boom.jpg') center / cover no-repeat;
+      opacity: 0.48; will-change: transform;
+    }
+    .eng-hero-scrim {
+      position: absolute; inset: 0; z-index: 1; pointer-events: none;
+      background: linear-gradient(160deg, rgba(9,28,62,0.88) 0%, rgba(22,87,230,0.68) 100%);
+    }
+    .eng-hero > *:not(.eng-hero-photo):not(.eng-hero-scrim) { position: relative; z-index: 2; }
     .cov-orb { position: absolute; border-radius: 50%; pointer-events: none; }
     .cov-orb.o1 { width: 560px; height: 560px; right: -120px; top: -120px; background: radial-gradient(circle at 35% 35%, #60a5fa, #1d4ed8 55%, transparent 74%); opacity: 0.44; }
     .cov-orb.o2 { width: 320px; height: 320px; right: 240px; bottom: -120px; background: radial-gradient(circle at 35% 35%, #38bdf8, #1e40af 70%, transparent 74%); opacity: 0.3; }
@@ -197,11 +232,6 @@
 
     /* SLIDE 5: Asymmetric Hero Spotlight + Clean Ranking (NO 6 BOX SOUP!) */
     .s5-grid { flex: 1; display: grid; grid-template-columns: 0.78fr 1.22fr; gap: 28px; align-items: stretch; min-height: 0; }
-    .eng-hero {
-      border-radius: 24px; padding: 32px; color: #fff; display: flex; flex-direction: column; justify-content: space-between;
-      background: linear-gradient(155deg, #0b265a 0%, #1657e6 100%);
-      box-shadow: 0 24px 60px rgba(22,87,230,0.28);
-    }
     .eng-badge { align-self: flex-start; font-family: var(--mono); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.1em; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,0.16); }
     .eng-hero .big { font-family: var(--display); font-size: 3.1rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em; }
     .eng-row { display: flex; justify-content: space-between; padding-top: 14px; border-top: 1px solid rgba(255,255,255,0.18); font-size: 0.82rem; }
@@ -289,11 +319,13 @@
 
   <!-- SLIDE 1: CAPA -->
   <section class="slide active" data-slide="0">
-    <div class="cov-grid"></div>
-    <div class="cov-orb o1"></div>
-    <div class="cov-orb o2"></div>
+    <div class="cov-photo" data-px="-26"></div>
+    <div class="cov-scrim"></div>
+    <div class="cov-grid" data-px="-10"></div>
+    <div class="cov-orb o1" data-px="18"></div>
+    <div class="cov-orb o2" data-px="-16"></div>
     <div class="cover-wrap">
-      <div style="position:relative; z-index:2;">
+      <div class="px-layer" data-px="10" style="position:relative; z-index:2;">
         <div class="cov-kicker rv">REUNIÃO MENSAL DE RESULTADOS · 5º BIM</div>
         <h1 class="cov-h1 rv d1">RMR Comercial <span>2026</span></h1>
         <p class="cov-p rv d2">Síntese executiva de metas anuais × realizado YTD, cobertura de gap pelo pipeline ativo, ritmo mensal 2025 × 2026 e prioridades do bimestre.</p>
@@ -304,7 +336,7 @@
           <div>Pipeline Aberto<strong>700 · R$ 215,9 Mi</strong></div>
         </div>
       </div>
-      <div class="cov-visual rv d2">
+      <div class="cov-visual rv d2 px-layer" data-px="28">
         <div class="cov-pulse"></div>
         <div class="cov-ring">
           <svg viewBox="0 0 240 240" width="300" height="300" fill="none">
@@ -324,7 +356,8 @@
 
   <!-- SLIDE 2: TERMÔMETRO (Swiss Editorial + Linked Circles) -->
   <section class="slide" data-slide="1">
-    <div class="inner">
+    <div class="slide-photo-bg" data-px="-20"></div>
+    <div class="inner" style="position:relative; z-index:1;">
       <div class="sh rv">
         <div><div class="eyebrow">02 / 08 · Termômetro Anual</div><h2>Meta Anual × <span>Realizado YTD</span></h2><p>Acumulado até 13/10/2026 frente à meta oficial aprovada pelo Conselho.</p></div>
         <span class="pill-tag">DW Automático</span>
@@ -409,6 +442,8 @@
       </div>
       <div class="s5-grid">
         <div class="eng-hero rv d1">
+          <div class="eng-hero-photo" data-px="-22"></div>
+          <div class="eng-hero-scrim"></div>
           <span class="eng-badge">FOCO PRIORITÁRIO · 20%</span>
           <div>
             <div style="opacity:0.8; font-size:0.82rem; margin-bottom:4px;">Engenharia · Pipeline ativo</div>
@@ -459,7 +494,8 @@
 
   <!-- SLIDE 8: SWISS OPEN TIMELINE ROADMAP -->
   <section class="slide" data-slide="7">
-    <div class="inner">
+    <div class="slide-photo-bg" data-px="-18"></div>
+    <div class="inner" style="position:relative; z-index:1;">
       <div class="sh rv">
         <div><div class="eyebrow">08 / 08 · Roadmap &amp; Governança</div><h2>Prioridades do <span>Bimestre</span></h2><p>Quatro frentes de execução imediata e status de automação das fontes.</p></div>
         <span class="pill-tag">Plano de Ação</span>
@@ -498,6 +534,28 @@
   </div>
 
   <script>
+    // Smooth multi-layer mouse Parallax (requestAnimationFrame lerp)
+    (function initParallax(){
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const layers = Array.from(document.querySelectorAll('[data-px]'));
+      if (!layers.length) return;
+      let tx = 0, ty = 0, cx = 0, cy = 0;
+      addEventListener('mousemove', (e) => {
+        tx = (e.clientX / innerWidth - 0.5);
+        ty = (e.clientY / innerHeight - 0.5);
+      }, { passive: true });
+      function tick(){
+        cx += (tx - cx) * 0.08;
+        cy += (ty - cy) * 0.08;
+        for (const el of layers) {
+          const depth = parseFloat(el.dataset.px) || 0;
+          el.style.transform = `translate3d(${(cx * depth).toFixed(2)}px, ${(cy * depth * 0.72).toFixed(2)}px, 0)`;
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
     // Subtle drifting dots canvas
     (function(){
       const c = document.getElementById('fx-bg');
@@ -610,7 +668,7 @@
       for (let i = 0; i <= 4; i++) {
         const y = pad.t + ch * i / 4;
         out += `<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" stroke="#e3eaf5"/>`;
-        out += `<text x="${pad.l-12}" y="${y+4}" text-anchor="end" fill="#64748b" font-family="JetBrains Mono" font-size="11">${(maxV*(1-i/4)/1e6).toFixed(0)}M</text>`;
+        out += `<text x="${pad.l-12}" y="${y+4}" text-anchor="end" fill="#64748b" font-family="Ubuntu" font-size="11">${(maxV*(1-i/4)/1e6).toFixed(0)}M</text>`;
       }
       MONTHS.forEach((m, i) => {
         const cx = pad.l + i * slot + slot / 2, h1 = M25[i]/maxV*ch, h2 = M26[i]/maxV*ch;
@@ -618,8 +676,8 @@
           <rect class="m-bg" x="${cx-slot/2+6}" y="${pad.t-6}" width="${slot-12}" height="${ch+10}" rx="12" fill="rgba(22,87,230,0.06)"/>
           <rect class="svg-col" style="animation-delay:${(i*0.05).toFixed(2)}s" x="${cx-bw-3}" y="${pad.t+ch-h1}" width="${bw}" height="${h1}" rx="7" fill="#cbd5e1"/>
           <rect class="svg-col" style="animation-delay:${(i*0.05+0.07).toFixed(2)}s" x="${cx+3}" y="${pad.t+ch-h2}" width="${bw}" height="${h2}" rx="7" fill="#1657e6"/>
-          <text x="${cx+3+bw/2}" y="${pad.t+ch-h2-8}" text-anchor="middle" fill="#1657e6" font-family="JetBrains Mono" font-size="11" font-weight="700">${(M26[i]/1e6).toFixed(1)}</text>
-          <text x="${cx}" y="${H-10}" text-anchor="middle" fill="#5a6f8c" font-family="Plus Jakarta Sans" font-size="13" font-weight="700">${m}</text>
+          <text x="${cx+3+bw/2}" y="${pad.t+ch-h2-8}" text-anchor="middle" fill="#1657e6" font-family="Ubuntu" font-size="11" font-weight="700">${(M26[i]/1e6).toFixed(1)}</text>
+          <text x="${cx}" y="${H-10}" text-anchor="middle" fill="#5a6f8c" font-family="Ubuntu" font-size="13" font-weight="700">${m}</text>
         </g>`;
       });
       svg.innerHTML = out;
@@ -642,15 +700,15 @@
       for (let i = 0; i <= 4; i++) {
         const y = pad.t + ch * i / 4;
         out += `<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" stroke="#e3eaf5"/>`;
-        out += `<text x="${pad.l-10}" y="${y+4}" text-anchor="end" fill="#64748b" font-family="JetBrains Mono" font-size="11">${(maxV*(1-i/4)/1e6).toFixed(0)}M</text>`;
+        out += `<text x="${pad.l-10}" y="${y+4}" text-anchor="end" fill="#64748b" font-family="Ubuntu" font-size="11">${(maxV*(1-i/4)/1e6).toFixed(0)}M</text>`;
       }
       UNITS.forEach((u, i) => {
         const cx = pad.l + i * slot + slot / 2, h1 = u.y25/maxV*ch, h2 = u.y26/maxV*ch;
         out += `<g><title>${u.name} — 2025: ${fmtFull(u.y25)} | 2026: ${fmtFull(u.y26)}</title>
           <rect class="svg-col" style="animation-delay:${(i*0.07).toFixed(2)}s" x="${cx-bw-2}" y="${pad.t+ch-h1}" width="${bw}" height="${Math.max(4,h1)}" rx="7" fill="#cbd5e1"/>
           <rect class="svg-col" style="animation-delay:${(i*0.07+0.09).toFixed(2)}s" x="${cx+2}" y="${pad.t+ch-h2}" width="${bw}" height="${Math.max(4,h2)}" rx="7" fill="#1657e6"/>
-          <text x="${cx+2+bw/2}" y="${pad.t+ch-h2-7}" text-anchor="middle" fill="#1657e6" font-family="JetBrains Mono" font-size="10.5" font-weight="700">${(u.y26/1e6).toFixed(1)}</text>
-          <text x="${cx}" y="${H-10}" text-anchor="middle" fill="#0c1d36" font-family="Plus Jakarta Sans" font-size="12" font-weight="700">${u.name}</text>
+          <text x="${cx+2+bw/2}" y="${pad.t+ch-h2-7}" text-anchor="middle" fill="#1657e6" font-family="Ubuntu" font-size="10.5" font-weight="700">${(u.y26/1e6).toFixed(1)}</text>
+          <text x="${cx}" y="${H-10}" text-anchor="middle" fill="#0c1d36" font-family="Ubuntu" font-size="12" font-weight="700">${u.name}</text>
         </g>`;
       });
       svg.innerHTML = out;
