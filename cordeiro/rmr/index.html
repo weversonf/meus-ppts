@@ -6,11 +6,32 @@
   <title>RMR Comercial // 5º Bimestre 2026 — Grupo Cordeiro</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&family=DM+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@500&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/mqtt@5.10.3/dist/mqtt.min.js" defer></script>
   <style>
-    @keyframes floatSlow { 0%,100% { transform: translateY(0px); } 50% { transform: translateY(-8px); } }
+    @keyframes floatSlow { 0%,100% { transform: translateY(0px) rotate(0deg); } 50% { transform: translateY(-10px) rotate(1deg); } }
+    @keyframes pulseRing { 0% { transform: scale(0.95); opacity: 0.65; } 100% { transform: scale(1.22); opacity: 0; } }
+    @keyframes flowDash { to { stroke-dashoffset: -36; } }
+    @keyframes shimmerSweep { 0% { transform: translateX(-130%); } 100% { transform: translateX(220%); } }
     @keyframes rcRipple { from { transform: scale(0.5); opacity: 1; } to { transform: scale(2.8); opacity: 0; } }
+    @keyframes slidePopUp {
+      0% { opacity: 0; transform: translate3d(0, 24px, 0) scale(0.96); }
+      100% { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes circlePop {
+      0% { opacity: 0; transform: scale(0.68) translateY(20px); }
+      68% { opacity: 1; transform: scale(1.04) translateY(-4px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes colRise {
+      0% { transform: scaleY(0); opacity: 0.3; }
+      100% { transform: scaleY(1); opacity: 1; }
+    }
+    @keyframes sphereDrift {
+      0%,100% { transform: translate3d(0,0,0) scale(1); }
+      50% { transform: translate3d(-18px, 14px, 0) scale(1.05); }
+    }
+
     :root {
       --bg: #f3f7fd;
       --paper: #ffffff;
@@ -29,9 +50,10 @@
       --ink: #0f213d;
       --muted: #586c8a;
       --line: #dfe8f6;
-      --font: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      --font: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
       --mono: 'DM Mono', ui-monospace, monospace;
-      --shadow: 0 10px 30px rgba(10, 31, 68, 0.06);
+      --shadow: 0 10px 30px rgba(10, 31, 68, 0.065);
+      --ease: cubic-bezier(0.16, 1, 0.3, 1);
       --radius: 18px;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,59 +62,69 @@
       background: var(--bg); color: var(--ink); font-family: var(--font);
       -webkit-font-smoothing: antialiased;
     }
-    /* Subtle geometric dot motif (ref 3) */
+
+    /* Ambient animated particle canvas */
+    #fx-bg { position: fixed; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
     body::before {
       content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
-      background-image: radial-gradient(rgba(22,87,230,0.065) 1px, transparent 1px);
+      background-image: radial-gradient(rgba(22,87,230,0.06) 1px, transparent 1px);
       background-size: 28px 28px;
     }
-    .deco-blob {
-      position: fixed; border-radius: 50%; pointer-events: none; z-index: 0;
-      background: radial-gradient(circle, rgba(59,130,246,0.12), rgba(22,87,230,0.02) 68%, transparent 72%);
-    }
-    .deco-blob.b1 { width: 420px; height: 420px; right: -120px; top: -110px; }
-    .deco-blob.b2 { width: 320px; height: 320px; left: -100px; bottom: -90px; }
 
-    /* Slide shell */
-    .slide {
-      position: fixed; inset: 0; z-index: 10;
-      padding: 64px 48px 56px;
-      display: flex; flex-direction: column; gap: 18px;
-      opacity: 0; pointer-events: none; transform: translateX(34px);
-      transition: opacity 0.36s ease, transform 0.48s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .slide.active { opacity: 1; pointer-events: auto; transform: translateX(0); }
-    .slide.prev { transform: translateX(-34px); }
-
-    /* Sleek minimal floating top header */
+    /* Header */
     .topbar {
       position: fixed; top: 0; left: 0; right: 0; height: 54px; z-index: 40;
       padding: 0 36px; display: flex; align-items: center; justify-content: space-between;
-      background: rgba(255,255,255,0.82); backdrop-filter: blur(14px);
+      background: rgba(255,255,255,0.86); backdrop-filter: blur(16px);
       border-bottom: 1px solid var(--line);
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-logo-box { background: var(--navy); padding: 4px 10px; border-radius: 8px; display: inline-flex; align-items: center; }
     .brand-logo-box img { height: 18px; width: auto; display: block; }
-    .brand-txt { font-size: 0.78rem; font-weight: 700; color: var(--navy); letter-spacing: 0.02em; }
+    .brand-txt { font-size: 0.78rem; font-weight: 700; color: var(--navy); }
     .brand-sub { font-size: 0.68rem; color: var(--muted); }
     .top-actions { display: flex; align-items: center; gap: 8px; }
     .pill-act {
       display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
       padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
       background: #fff; color: var(--navy); font-size: 0.72rem; font-weight: 600; cursor: pointer;
-      transition: all 0.18s;
+      transition: all 0.2s var(--ease);
     }
-    .pill-act:hover { border-color: var(--cobalt); color: var(--cobalt); }
+    .pill-act:hover { border-color: var(--cobalt); color: var(--cobalt); transform: translateY(-1px); }
     .pill-act .dot { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
     .pill-act.connected { background: var(--gain-soft); border-color: #9ae6c8; color: var(--gain); }
-    .pill-act.connected .dot { background: var(--gain); }
+    .pill-act.connected .dot { background: var(--gain); box-shadow: 0 0 8px var(--gain); }
     .progress-bar { position: fixed; top: 54px; left: 0; right: 0; height: 3px; z-index: 41; background: #e6eef9; }
-    #progress-fill { height: 100%; width: 12.5%; background: linear-gradient(90deg, var(--navy), var(--cobalt), #60a5fa); transition: width 0.45s cubic-bezier(0.16,1,0.3,1); }
+    #progress-fill { height: 100%; width: 12.5%; background: linear-gradient(90deg, var(--navy), var(--cobalt), #60a5fa); transition: width 0.55s var(--ease); }
 
-    /* Two-tone editorial headers (Ref 1 + Ref 3) */
+    /* Slides */
+    .slide {
+      position: fixed; inset: 0; z-index: 10;
+      padding: 72px 48px 56px;
+      display: flex; flex-direction: column; gap: 18px;
+      opacity: 0; visibility: hidden; pointer-events: none;
+      transform: translate3d(42px, 0, 0) scale(0.985);
+      transition: opacity 0.4s ease, transform 0.56s var(--ease), visibility 0s linear 0.4s;
+    }
+    .slide.active {
+      opacity: 1; visibility: visible; pointer-events: auto;
+      transform: translate3d(0, 0, 0) scale(1);
+      transition: opacity 0.4s ease, transform 0.56s var(--ease), visibility 0s linear 0s;
+    }
+    .slide.prev { transform: translate3d(-42px, 0, 0) scale(0.985); }
+
+    /* Staggered reveal on slide enter */
+    .reveal { opacity: 0; }
+    .slide.active .reveal { animation: slidePopUp 0.62s var(--ease) both; }
+    .slide.active .d1 { animation-delay: 0.08s; }
+    .slide.active .d2 { animation-delay: 0.16s; }
+    .slide.active .d3 { animation-delay: 0.24s; }
+    .slide.active .d4 { animation-delay: 0.32s; }
+    .slide.active .d5 { animation-delay: 0.40s; }
+
+    /* Headers */
     .sh { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
-    .sh-num { font-family: var(--mono); font-size: 0.7rem; font-weight: 500; color: var(--cobalt); letter-spacing: 0.08em; margin-bottom: 4px; }
+    .sh-num { font-family: var(--mono); font-size: 0.7rem; font-weight: 500; color: var(--cobalt); letter-spacing: 0.1em; margin-bottom: 4px; }
     .sh h2 { font-size: clamp(1.65rem, 2.8vw, 2.35rem); font-weight: 800; color: var(--navy); letter-spacing: -0.025em; line-height: 1.08; }
     .sh h2 span { color: var(--cobalt); }
     .sh p { font-size: 0.9rem; color: var(--muted); margin-top: 4px; max-width: 720px; }
@@ -100,137 +132,152 @@
     .chip.gain { background: var(--gain-soft); color: var(--gain); }
     .chip.loss { background: var(--loss-soft); color: var(--loss); }
 
-    /* Cards & Helpers */
-    .card { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow); }
+    .card {
+      background: rgba(255,255,255,0.96); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 20px 22px; box-shadow: var(--shadow); position: relative;
+      transition: transform 0.26s var(--ease), box-shadow 0.26s ease, border-color 0.26s ease;
+    }
+    .card.lift:hover { transform: translateY(-4px); box-shadow: 0 20px 44px rgba(10,31,68,0.11); border-color: #b6cef5; }
+
     .ico {
       width: 44px; height: 44px; border-radius: 50%; flex: 0 0 44px;
       background: linear-gradient(135deg, var(--cobalt), var(--sky)); color: #fff;
       display: inline-flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 0.95rem;
-      box-shadow: 0 8px 18px rgba(22,87,230,0.24);
+      font-weight: 800; font-size: 0.92rem; box-shadow: 0 8px 18px rgba(22,87,230,0.24);
     }
-    .ico.navy { background: linear-gradient(135deg, var(--navy), #1e3a8a); box-shadow: 0 8px 18px rgba(10,31,68,0.22); }
-    .ico.gain { background: linear-gradient(135deg, #059669, #34d399); box-shadow: 0 8px 18px rgba(14,165,111,0.24); }
-    .ico.loss { background: linear-gradient(135deg, #be123c, #fb7185); box-shadow: 0 8px 18px rgba(224,49,82,0.24); }
-    .ico.warn { background: linear-gradient(135deg, #b45309, #fbbf24); box-shadow: 0 8px 18px rgba(217,119,6,0.24); }
+    .ico.navy { background: linear-gradient(135deg, var(--navy), #1e3a8a); }
+    .ico.gain { background: linear-gradient(135deg, #059669, #34d399); }
+    .ico.loss { background: linear-gradient(135deg, #be123c, #fb7185); }
 
-    /* SLIDE 1: Dramatic Pitch Deck Cover (Ref 1) */
+    /* SLIDE 1: Cover */
     .slide[data-slide="0"] {
       padding: 0; top: 54px;
       background: linear-gradient(130deg, #061633 0%, #0b265a 52%, #1657e6 100%);
       color: #fff;
     }
-    .cover-stage {
-      position: relative; width: 100%; height: 100%; overflow: hidden;
-      display: grid; grid-template-columns: 1.15fr 0.85fr; align-items: center; padding: 0 72px; gap: 36px;
-    }
-    .cover-sphere { position: absolute; border-radius: 50%; pointer-events: none; }
-    .cover-sphere.s1 { width: 520px; height: 520px; right: -80px; top: -110px; background: radial-gradient(circle at 35% 35%, #60a5fa, #1d4ed8 55%, rgba(10,31,68,0) 75%); opacity: 0.42; }
-    .cover-sphere.s2 { width: 260px; height: 260px; right: 260px; bottom: -90px; background: radial-gradient(circle at 35% 35%, #38bdf8, #1e40af 70%, transparent 74%); opacity: 0.32; }
-    .cover-sphere.s3 { width: 180px; height: 180px; left: -60px; bottom: 80px; border: 2px solid rgba(96,165,250,0.22); background: transparent; }
-    .cover-kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.22); font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em; margin-bottom: 18px; }
+    .cover-stage { position: relative; width: 100%; height: 100%; overflow: hidden; display: grid; grid-template-columns: 1.15fr 0.85fr; align-items: center; padding: 0 72px; gap: 36px; }
+    .cover-sphere { position: absolute; border-radius: 50%; pointer-events: none; animation: sphereDrift 9s ease-in-out infinite; }
+    .cover-sphere.s1 { width: 540px; height: 540px; right: -90px; top: -120px; background: radial-gradient(circle at 35% 35%, #60a5fa, #1d4ed8 55%, transparent 75%); opacity: 0.45; }
+    .cover-sphere.s2 { width: 280px; height: 280px; right: 260px; bottom: -100px; background: radial-gradient(circle at 35% 35%, #38bdf8, #1e40af 70%, transparent 74%); opacity: 0.34; animation-delay: -3s; }
+    .cover-sphere.s3 { width: 200px; height: 200px; left: -55px; bottom: 75px; border: 2px solid rgba(96,165,250,0.22); background: transparent; animation-delay: -5s; }
+    .cover-kicker { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.24); font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em; margin-bottom: 18px; }
     .cover-h1 { font-size: clamp(2.8rem, 5.4vw, 4.7rem); font-weight: 800; line-height: 1.01; letter-spacing: -0.03em; }
     .cover-h1 span { color: #7cc4ff; display: block; }
-    .cover-p { margin: 18px 0 28px; max-width: 520px; font-size: 1.04rem; line-height: 1.56; color: rgba(234,244,255,0.82); }
+    .cover-p { margin: 18px 0 28px; max-width: 520px; font-size: 1.04rem; line-height: 1.56; color: rgba(234,244,255,0.84); }
     .cover-btn {
       display: inline-flex; align-items: center; gap: 10px; border: 0; border-radius: 12px; padding: 14px 28px;
       background: #fff; color: var(--navy); font-family: var(--font); font-size: 0.92rem; font-weight: 800;
-      cursor: pointer; box-shadow: 0 14px 36px rgba(0,0,0,0.28); transition: transform 0.18s;
+      cursor: pointer; box-shadow: 0 14px 36px rgba(0,0,0,0.28); transition: transform 0.2s var(--ease), box-shadow 0.2s ease;
     }
-    .cover-btn:hover { transform: translateY(-2px); }
+    .cover-btn:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 18px 42px rgba(0,0,0,0.36); }
     .cover-meta { display: flex; gap: 28px; margin-top: 30px; font-size: 0.78rem; color: rgba(234,244,255,0.74); }
-    .cover-meta strong { display: block; color: #fff; font-size: 0.9rem; margin-top: 2px; }
-    .cover-visual { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; animation: floatSlow 5.5s ease-in-out infinite; }
+    .cover-meta strong { display: block; color: #fff; font-size: 0.92rem; margin-top: 2px; }
+    .cover-visual { position: relative; z-index: 2; display: flex; align-items: center; justify-content: center; animation: floatSlow 5.5s ease-in-out infinite; }
+    .cover-pulse { position: absolute; width: min(370px, 33vw); aspect-ratio: 1; border-radius: 50%; border: 2px solid rgba(124,196,255,0.45); animation: pulseRing 3.4s ease-out infinite; pointer-events: none; }
     .cover-glass {
       width: min(360px, 32vw); aspect-ratio: 1; border-radius: 50%;
-      background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.24);
+      background: rgba(255,255,255,0.08); border: 1.5px solid rgba(255,255,255,0.26);
       backdrop-filter: blur(18px); display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 32px 80px rgba(3,12,32,0.45), inset 0 1px 0 rgba(255,255,255,0.3);
-      position: relative;
+      box-shadow: 0 32px 80px rgba(3,12,32,0.48), inset 0 1px 0 rgba(255,255,255,0.32); position: relative;
     }
     .cover-glass svg { width: 88%; height: 88%; }
     .cover-core { position: absolute; text-align: center; }
-    .cover-core .big { font-size: 3.1rem; font-weight: 800; line-height: 1; }
+    .cover-core .big { font-size: 3.15rem; font-weight: 800; line-height: 1; }
     .cover-core .sm { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.14em; color: #93c5fd; margin-top: 6px; }
-    .cover-core .sub { font-size: 0.82rem; color: rgba(255,255,255,0.8); margin-top: 4px; }
+    .cover-core .sub { font-size: 0.82rem; color: rgba(255,255,255,0.82); margin-top: 4px; }
 
-    /* SLIDE 2: 3 Linked Opportunity Circles (Ref 3) */
+    /* SLIDE 2: Animated Linked Circles */
     .opp-wrap { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 16px; }
-    .opp-circles { display: flex; align-items: center; justify-content: center; gap: 0; position: relative; }
+    .opp-circles { display: flex; align-items: center; justify-content: center; position: relative; }
+    .opp-connector { position: absolute; width: 640px; height: 90px; pointer-events: none; z-index: 1; }
+    .flow-line { stroke-dasharray: 8 10; animation: flowDash 1.4s linear infinite; }
     .opp-circle {
-      width: 230px; height: 230px; border-radius: 50%; display: flex; flex-direction: column;
+      width: 228px; height: 228px; border-radius: 50%; display: flex; flex-direction: column;
       align-items: center; justify-content: center; text-align: center; padding: 18px;
       background: #fff; border: 3px solid var(--cobalt); color: var(--navy);
       box-shadow: 0 14px 36px rgba(22,87,230,0.12); position: relative; z-index: 2;
-      transition: transform 0.28s cubic-bezier(0.16,1,0.3,1);
+      transition: transform 0.3s var(--ease), box-shadow 0.3s ease; opacity: 0;
     }
-    .opp-circle:hover { transform: translateY(-6px) scale(1.03); }
+    .slide.active .opp-circle { animation: circlePop 0.7s var(--ease) both; }
+    .slide.active .opp-circle:nth-child(2) { animation-delay: 0.1s; }
+    .slide.active .opp-circle:nth-child(3) { animation-delay: 0.22s; }
+    .slide.active .opp-circle:nth-child(4) { animation-delay: 0.34s; }
+    .opp-circle:hover { transform: translateY(-8px) scale(1.045); box-shadow: 0 24px 52px rgba(22,87,230,0.2); }
     .opp-circle.hero {
-      width: 268px; height: 268px; margin: 0 -22px; z-index: 3;
+      width: 270px; height: 270px; margin: 0 -22px; z-index: 3;
       background: linear-gradient(145deg, #1657e6, #0e3ea8); color: #fff; border-color: #fff;
-      box-shadow: 0 22px 54px rgba(22,87,230,0.36);
+      box-shadow: 0 24px 58px rgba(22,87,230,0.38);
     }
     .opp-circle.gap { border-color: var(--loss); }
     .opp-circle .ol { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.78; }
     .opp-circle .ov { font-size: 2.05rem; font-weight: 800; line-height: 1.08; margin: 6px 0 4px; font-variant-numeric: tabular-nums; }
-    .opp-circle.hero .ov { font-size: 2.35rem; }
-    .opp-circle .os { font-size: 0.78rem; opacity: 0.78; }
+    .opp-circle.hero .ov { font-size: 2.4rem; }
+    .opp-circle .os { font-size: 0.78rem; opacity: 0.8; }
     .opp-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
-    .opp-mini { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); }
-    .opp-mini strong { display: block; font-size: 1.1rem; color: var(--navy); }
+    .opp-mini { display: flex; align-items: center; gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; box-shadow: var(--shadow); transition: transform 0.22s var(--ease); }
+    .opp-mini:hover { transform: translateY(-4px); }
+    .opp-mini strong { display: block; font-size: 1.08rem; color: var(--navy); }
     .opp-mini span { font-size: 0.74rem; color: var(--muted); }
 
-    /* SLIDE 3: Unit Bars + Concentric Gauge (Ref 2) */
+    /* SLIDE 3: Unit Bars + Radial Gauge */
     .split-2 { display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 18px; flex: 1; min-height: 0; }
     .u-row {
-      display: grid; grid-template-columns: 112px 1fr 124px; align-items: center; gap: 12px;
+      display: grid; grid-template-columns: 112px 1fr 126px; align-items: center; gap: 12px;
       padding: 11px 14px; border-radius: 12px; border: 1px solid var(--line); background: #fff;
-      cursor: pointer; transition: all 0.2s;
+      cursor: pointer; transition: all 0.22s var(--ease);
     }
-    .u-row:hover, .u-row.active { border-color: var(--cobalt); background: var(--sky-soft); transform: translateX(4px); }
+    .u-row:hover, .u-row.active { border-color: var(--cobalt); background: var(--sky-soft); transform: translateX(6px); }
     .u-track { height: 14px; border-radius: 999px; background: #e8eef7; overflow: hidden; }
-    .u-fill { height: 100%; width: 0%; border-radius: 999px; transition: width 0.9s cubic-bezier(0.16,1,0.3,1); }
-    .ring-wrap { position: relative; width: 220px; height: 220px; margin: 0 auto; }
+    .u-fill { height: 100%; width: 0%; border-radius: 999px; position: relative; overflow: hidden; transition: width 1s var(--ease); }
+    .u-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.42), transparent); animation: shimmerSweep 2.8s infinite; }
+    .ring-wrap { position: relative; width: 224px; height: 224px; margin: 0 auto; }
     .ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
-    .ring-center .pct { font-size: 2.4rem; font-weight: 800; color: var(--navy); line-height: 1; }
-    .ring-center .nm { font-size: 0.76rem; color: var(--cobalt); font-weight: 700; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.08em; }
+    .ring-center .pct { font-size: 2.55rem; font-weight: 800; color: var(--navy); line-height: 1; transition: color 0.25s; }
+    .ring-center .nm { font-size: 0.78rem; color: var(--cobalt); font-weight: 700; margin-top: 4px; text-transform: uppercase; letter-spacing: 0.1em; }
 
-    /* SLIDE 4: Stepped Funnel Infographic (Ref 2) */
-    .funnel-stage { display: flex; flex-direction: column; gap: 12px; justify-content: center; flex: 1; }
-    .f-row { display: grid; grid-template-columns: 195px 1fr 140px; align-items: center; gap: 16px; }
-    .f-bar-wrap { height: 48px; display: flex; align-items: center; }
+    /* SLIDE 4: Stepped Funnel with Shimmer */
+    .funnel-stage { display: flex; flex-direction: column; gap: 14px; justify-content: center; flex: 1; }
+    .f-row { display: grid; grid-template-columns: 195px 1fr 136px; align-items: center; gap: 16px; }
+    .f-bar-wrap { height: 50px; display: flex; align-items: center; }
     .f-bar {
       height: 100%; width: 0%; border-radius: 12px; display: flex; align-items: center; justify-content: flex-end;
-      padding-right: 16px; color: #fff; font-weight: 800; font-size: 0.92rem; font-family: var(--mono);
-      transition: width 1s cubic-bezier(0.16,1,0.3,1);
-      box-shadow: 0 10px 24px rgba(10,31,68,0.12);
+      padding-right: 16px; color: #fff; font-weight: 800; font-size: 0.94rem; font-family: var(--mono);
+      position: relative; overflow: hidden;
+      transition: width 1.05s var(--ease), transform 0.2s ease;
+      box-shadow: 0 12px 26px rgba(10,31,68,0.14);
     }
+    .f-bar::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent); animation: shimmerSweep 3.2s infinite; }
+    .f-row:hover .f-bar { transform: scaleY(1.06); }
 
-    /* SLIDE 5: Pitch Cards (Ref 3 "The Problems" + cobalt hero card) */
+    /* SLIDE 5: Gap Cards */
     .gap-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; flex: 1; align-content: center; }
     .gap-card {
       background: #fff; border: 1px solid var(--line); border-radius: 20px; padding: 22px;
       box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px;
-      transition: transform 0.22s;
+      transition: transform 0.26s var(--ease), box-shadow 0.26s ease;
     }
-    .gap-card:hover { transform: translateY(-4px); }
-    .gap-card.hero {
-      background: linear-gradient(155deg, #1657e6, #0b2d7a); color: #fff; border-color: transparent;
-      box-shadow: 0 22px 48px rgba(22,87,230,0.3);
-    }
-    .gap-card.hero .muted-t { color: rgba(255,255,255,0.78); }
+    .gap-card:hover { transform: translateY(-6px); box-shadow: 0 22px 46px rgba(10,31,68,0.12); }
+    .gap-card.hero { background: linear-gradient(155deg, #1657e6, #0b2d7a); color: #fff; border-color: transparent; box-shadow: 0 22px 52px rgba(22,87,230,0.34); }
+    .gap-card.hero .muted-t { color: rgba(255,255,255,0.8); }
     .gap-card.hero .ico { background: rgba(255,255,255,0.2); box-shadow: none; }
-    .gap-big { font-size: 1.65rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .gap-big { font-size: 1.7rem; font-weight: 800; font-variant-numeric: tabular-nums; }
     .muted-t { color: var(--muted); font-size: 0.8rem; }
 
-    /* SLIDE 8: Connected Roadmap (Ref 1) */
+    /* Animated SVG columns on Slides 6 & 7 */
+    .svg-col-bar { transform-box: fill-box; transform-origin: bottom; opacity: 0.3; transform: scaleY(0); }
+    .slide.active .svg-col-bar { animation: colRise 0.82s var(--ease) forwards; }
+    .svg-grp:hover rect.svg-col-bar { filter: brightness(1.12); }
+    .svg-grp .svg-hover-bg { opacity: 0; transition: opacity 0.18s; }
+    .svg-grp:hover .svg-hover-bg { opacity: 1; }
+
+    /* SLIDE 8: Roadmap */
     .roadmap { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; position: relative; margin-top: 8px; }
     .roadmap::before {
-      content: ""; position: absolute; top: 34px; left: 12%; right: 12%; height: 2px;
-      background: repeating-linear-gradient(90deg, var(--cobalt) 0 8px, transparent 8px 16px);
-      z-index: 0;
+      content: ""; position: absolute; top: 42px; left: 12%; right: 12%; height: 2px;
+      background: repeating-linear-gradient(90deg, var(--cobalt) 0 8px, transparent 8px 16px); z-index: 0;
     }
-    .rm-step { position: relative; z-index: 1; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px; text-align: center; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+    .rm-step { position: relative; z-index: 1; background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 18px; text-align: center; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; gap: 10px; transition: transform 0.25s var(--ease); }
+    .rm-step:hover { transform: translateY(-6px); border-color: var(--cobalt); }
     .rm-num { width: 48px; height: 48px; border-radius: 50%; background: var(--cobalt); color: #fff; font-family: var(--mono); font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(22,87,230,0.28); }
     .rm-step h4 { font-size: 0.98rem; color: var(--navy); }
     .rm-step p { font-size: 0.8rem; color: var(--muted); line-height: 1.45; }
@@ -238,12 +285,12 @@
     .audit-pill { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; font-size: 0.78rem; line-height: 1.45; }
 
     /* Minimalist Pagination */
-    .dock { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 12px; height: 28px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,0.78); backdrop-filter: blur(10px); border: 1px solid var(--line); }
+    .dock { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 40; display: flex; align-items: center; gap: 12px; height: 28px; padding: 0 12px; border-radius: 999px; background: rgba(255,255,255,0.82); backdrop-filter: blur(12px); border: 1px solid var(--line); }
     .nav-btn { border: 0; background: transparent; color: var(--navy); font-size: 1.1rem; padding: 0 6px; cursor: pointer; }
     .nav-btn:disabled { opacity: 0.25; cursor: not-allowed; }
     .dots { display: flex; gap: 5px; }
     .dot { width: 12px; height: 4px; border-radius: 99px; border: 0; background: #cbd5e1; cursor: pointer; transition: all 0.25s; }
-    .dot.active { width: 26px; background: var(--cobalt); }
+    .dot.active { width: 28px; background: var(--cobalt); }
     .slide-counter { font-family: var(--mono); font-size: 0.7rem; color: var(--muted); min-width: 48px; text-align: center; }
 
     /* Laser + Pairing Modal */
@@ -256,11 +303,15 @@
     .rc-code { font-family: var(--mono); font-size: 2.4rem; font-weight: 700; letter-spacing: 0.22em; padding: 10px 0 10px 0.22em; margin: 12px 0; border-radius: 12px; color: var(--cobalt); background: var(--ice); border: 1px solid var(--line); }
     #rc-qr-wrap { margin: 10px auto; width: 148px; height: 148px; padding: 6px; border-radius: 12px; background: #fff; border: 1px solid var(--line); display: none; align-items: center; justify-content: center; }
     #rc-qr-wrap img { width: 132px; height: 132px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; }
+      .reveal, .opp-circle, .svg-col-bar { opacity: 1 !important; transform: none !important; }
+    }
   </style>
 </head>
 <body>
-  <div class="deco-blob b1"></div>
-  <div class="deco-blob b2"></div>
+  <canvas id="fx-bg" aria-hidden="true"></canvas>
 
   <header class="topbar">
     <div class="brand">
@@ -277,32 +328,33 @@
   </header>
   <div class="progress-bar"><div id="progress-fill"></div></div>
 
-  <!-- SLIDE 1: CAPA PITCH DECK -->
+  <!-- SLIDE 1: CAPA -->
   <section class="slide active" data-slide="0">
     <div class="cover-stage">
       <div class="cover-sphere s1"></div>
       <div class="cover-sphere s2"></div>
       <div class="cover-sphere s3"></div>
       <div style="position:relative; z-index:2;">
-        <div class="cover-kicker">REUNIÃO MENSAL DE RESULTADOS · 5º BIM</div>
-        <h1 class="cover-h1">RMR Comercial <span>2026</span></h1>
-        <p class="cover-p">Panorama executivo de metas anuais × realizado YTD, cobertura de gap pelo pipeline ativo, ritmo mensal 2025 × 2026 e plano de prioridades.</p>
-        <button class="cover-btn" type="button" onclick="goTo(1)">Iniciar Apresentação →</button>
-        <div class="cover-meta">
+        <div class="cover-kicker reveal">REUNIÃO MENSAL DE RESULTADOS · 5º BIM</div>
+        <h1 class="cover-h1 reveal d1">RMR Comercial <span>2026</span></h1>
+        <p class="cover-p reveal d2">Panorama executivo de metas anuais × realizado YTD, cobertura de gap pelo pipeline ativo, ritmo mensal 2025 × 2026 e plano de prioridades.</p>
+        <button class="cover-btn reveal d3" type="button" onclick="goTo(1)">Iniciar Apresentação →</button>
+        <div class="cover-meta reveal d4">
           <div>Referência<strong>13/10/2026</strong></div>
           <div>Meta Anual<strong>R$ 180,9 Mi</strong></div>
           <div>Pipeline Aberto<strong>700 cards · R$ 215,9 Mi</strong></div>
         </div>
       </div>
-      <div class="cover-visual">
+      <div class="cover-visual reveal d2">
+        <div class="cover-pulse"></div>
         <div class="cover-glass">
           <svg viewBox="0 0 240 240" fill="none">
             <circle cx="120" cy="120" r="96" stroke="rgba(255,255,255,0.16)" stroke-width="18"/>
-            <circle cx="120" cy="120" r="96" stroke="url(#covG)" stroke-width="18" stroke-linecap="round" stroke-dasharray="329.9 603.2" transform="rotate(-90 120 120)"/>
+            <circle id="cov-arc" cx="120" cy="120" r="96" stroke="url(#covG)" stroke-width="18" stroke-linecap="round" stroke-dasharray="0 603.2" transform="rotate(-90 120 120)" style="transition:stroke-dasharray 1.3s cubic-bezier(0.16,1,0.3,1);"/>
             <defs><linearGradient id="covG" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#7cc4ff"/><stop offset="100%" stop-color="#34d399"/></linearGradient></defs>
           </svg>
           <div class="cover-core">
-            <div class="big">54,7%</div>
+            <div class="big" id="cov-pct">0,0%</div>
             <div class="sm">ATINGIMENTO YTD</div>
             <div class="sub">R$ 98,9 Mi realizados</div>
           </div>
@@ -311,19 +363,22 @@
     </div>
   </section>
 
-  <!-- SLIDE 2: 3 CÍRCULOS CONECTADOS (Ref 3) -->
+  <!-- SLIDE 2: 3 CÍRCULOS CONECTADOS -->
   <section class="slide" data-slide="1">
-    <div class="sh">
+    <div class="sh reveal">
       <div><div class="sh-num">02 / 08 · TERMÔMETRO ANUAL</div><h2>Meta Anual × <span>Realizado YTD</span></h2><p>Visão macro consolidada até 13/10/2026 frente à meta aprovada pelo Conselho.</p></div>
       <span class="chip">DW Automático</span>
     </div>
     <div class="opp-wrap">
       <div class="opp-circles">
-        <div class="opp-circle"><div class="ol">Meta Anual</div><div class="ov">R$ 180,9M</div><div class="os">Aprovado Conselho</div></div>
-        <div class="opp-circle hero"><div class="ol">Realizado YTD</div><div class="ov">R$ 98,9M</div><div class="os">54,7% concluído</div></div>
-        <div class="opp-circle gap"><div class="ol">Gap Restante</div><div class="ov" style="color:var(--loss)">R$ 82,0M</div><div class="os">45,3% a entregar</div></div>
+        <svg class="opp-connector" viewBox="0 0 640 90" fill="none">
+          <path d="M90 45 C 190 5, 250 85, 320 45 C 390 5, 450 85, 550 45" stroke="rgba(22,87,230,0.35)" stroke-width="2.5" class="flow-line"/>
+        </svg>
+        <div class="opp-circle"><div class="ol">Meta Anual</div><div class="ov" data-count="180.9" data-prefix="R$ " data-suffix="M" data-dec="1">R$ 0,0M</div><div class="os">Aprovado Conselho</div></div>
+        <div class="opp-circle hero"><div class="ol">Realizado YTD</div><div class="ov" data-count="98.9" data-prefix="R$ " data-suffix="M" data-dec="1">R$ 0,0M</div><div class="os">54,7% concluído</div></div>
+        <div class="opp-circle gap"><div class="ol">Gap Restante</div><div class="ov" style="color:var(--loss)" data-count="82.0" data-prefix="R$ " data-suffix="M" data-dec="1">R$ 0,0M</div><div class="os">45,3% a entregar</div></div>
       </div>
-      <div class="opp-strip">
+      <div class="opp-strip reveal d3">
         <div class="opp-mini"><div class="ico gain">86%</div><div><strong>Transportes</strong><span>Maior atingimento</span></div></div>
         <div class="opp-mini"><div class="ico">70%</div><div><strong>Norte</strong><span>2ª maior entrega</span></div></div>
         <div class="opp-mini"><div class="ico navy">66%</div><div><strong>Wind &amp; Pecém</strong><span>Ritmo consistente</span></div></div>
@@ -332,23 +387,23 @@
     </div>
   </section>
 
-  <!-- SLIDE 3: UNIDADES + ANEL RADIAL INTERATIVO (Ref 2) -->
+  <!-- SLIDE 3: UNIDADES + ANEL RADIAL (TECLAS 1–6) -->
   <section class="slide" data-slide="2">
-    <div class="sh">
-      <div><div class="sh-num">03 / 08 · DESEMPENHO POR UNIDADE</div><h2>Atingimento por <span>Unidade</span></h2><p>Passe o mouse ou clique em qualquer unidade para atualizar o raio-X radial ao lado.</p></div>
-      <span class="chip">6 Unidades</span>
+    <div class="sh reveal">
+      <div><div class="sh-num">03 / 08 · DESEMPENHO POR UNIDADE</div><h2>Atingimento por <span>Unidade</span></h2><p>Passe o mouse, clique ou use as teclas <strong>1–6</strong> para alternar o raio-X radial em tempo real.</p></div>
+      <span class="chip">Teclas 1–6</span>
     </div>
     <div class="split-2">
-      <div class="card" style="display:flex; flex-direction:column; justify-content:center; gap:9px;" id="unit-list"></div>
-      <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; align-items:center; text-align:center;">
+      <div class="card reveal d1" style="display:flex; flex-direction:column; justify-content:center; gap:9px;" id="unit-list"></div>
+      <div class="card reveal d2" style="display:flex; flex-direction:column; justify-content:space-between; align-items:center; text-align:center;">
         <div class="chip" id="ud-chip">Unidade selecionada</div>
         <div class="ring-wrap">
           <svg viewBox="0 0 220 220" width="220" height="220">
             <circle cx="110" cy="110" r="88" fill="none" stroke="#e6eef9" stroke-width="18"/>
-            <circle id="ud-arc" cx="110" cy="110" r="88" fill="none" stroke="#1657e6" stroke-width="18" stroke-linecap="round" stroke-dasharray="365 553" transform="rotate(-90 110 110)" style="transition:stroke-dasharray 0.55s cubic-bezier(0.16,1,0.3,1), stroke 0.3s;"/>
+            <circle id="ud-arc" cx="110" cy="110" r="88" fill="none" stroke="#1657e6" stroke-width="18" stroke-linecap="round" stroke-dasharray="0 552.9" transform="rotate(-90 110 110)" style="transition:stroke-dasharray 0.7s cubic-bezier(0.16,1,0.3,1), stroke 0.3s;"/>
             <circle cx="110" cy="110" r="64" fill="none" stroke="#f0f5fc" stroke-width="6"/>
           </svg>
-          <div class="ring-center"><div class="pct" id="ud-pct">66%</div><div class="nm" id="ud-name">Wind</div></div>
+          <div class="ring-center"><div class="pct" id="ud-pct">0%</div><div class="nm" id="ud-name">Wind</div></div>
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; width:100%;">
           <div style="background:var(--ice); padding:10px; border-radius:12px;"><div class="muted-t">Realizado 2026</div><strong id="ud-y26" style="font-size:1.05rem; color:var(--navy);">--</strong></div>
@@ -360,24 +415,24 @@
     </div>
   </section>
 
-  <!-- SLIDE 4: FUNIL EM DEGRAUS (Ref 2) -->
+  <!-- SLIDE 4: FUNIL EM DEGRAUS -->
   <section class="slide" data-slide="3">
-    <div class="sh">
+    <div class="sh reveal">
       <div><div class="sh-num">04 / 08 · FUNIL ATUAL — VENDAS</div><h2>700 em Aberto · <span>R$ 215,9 Mi</span></h2><p>Concentração de valor e quantidade por etapa ativa no Bitrix24 (perdidos/finalizados fora da conta).</p></div>
       <span class="chip">Pipeline Ativo</span>
     </div>
     <div class="split-2">
-      <div class="card funnel-stage" id="funnel-stage"></div>
+      <div class="card funnel-stage reveal d1" id="funnel-stage"></div>
       <div style="display:flex; flex-direction:column; gap:14px; justify-content:center;">
-        <div class="card" style="display:flex; gap:14px; align-items:flex-start;">
+        <div class="card lift reveal d2" style="display:flex; gap:14px; align-items:flex-start;">
           <div class="ico">36%</div>
           <div><strong style="color:var(--navy)">Em negociação</strong><p class="muted-t" style="margin-top:4px;">Apenas 77 cards (11% da fila), mas concentram <strong>R$ 77,9 Mi</strong> — maior ticket médio do pipeline.</p></div>
         </div>
-        <div class="card" style="display:flex; gap:14px; align-items:flex-start;">
+        <div class="card lift reveal d3" style="display:flex; gap:14px; align-items:flex-start;">
           <div class="ico navy">49%</div>
           <div><strong style="color:var(--navy)">Em atendimento</strong><p class="muted-t" style="margin-top:4px;">345 negócios em fase inicial (<strong>R$ 70,9 Mi</strong>) — prioridade de avanço rápido de etapa.</p></div>
         </div>
-        <div class="card" style="display:flex; gap:14px; align-items:flex-start; background:var(--loss-soft); border-color:#f6c3ce;">
+        <div class="card lift reveal d4" style="display:flex; gap:14px; align-items:flex-start; background:var(--loss-soft); border-color:#f6c3ce;">
           <div class="ico loss">!</div>
           <div><strong style="color:var(--loss)">R$ 150,0 Mi sem unidade</strong><p class="muted-t" style="margin-top:4px; color:#7f1d32;">Pipeline “Indefinida” sem sigla no título do card — precisa classificação no Bitrix24.</p></div>
         </div>
@@ -385,23 +440,23 @@
     </div>
   </section>
 
-  <!-- SLIDE 5: COBERTURA DO GAP (Ref 3 cards + blue hero card) -->
+  <!-- SLIDE 5: COBERTURA DO GAP -->
   <section class="slide" data-slide="4">
-    <div class="sh">
+    <div class="sh reveal">
       <div><div class="sh-num">05 / 08 · COBERTURA DO GAP</div><h2>Pipeline × Gap por <span>Unidade</span></h2><p>Todas as unidades possuem pipeline suficiente para cobrir o gap anual — Engenharia é o card de atenção prioritária.</p></div>
       <span class="chip gain">Cobertura &gt; 200%</span>
     </div>
     <div class="gap-grid" id="gap-grid"></div>
   </section>
 
-  <!-- SLIDE 6: TRACTION MENSAL (Ref 3) -->
+  <!-- SLIDE 6: TRACTION MENSAL -->
   <section class="slide" data-slide="5">
-    <div class="sh">
+    <div class="sh reveal">
       <div><div class="sh-num">06 / 08 · RITMO MENSAL</div><h2>Receita Mensal · <span>2025 × 2026</span></h2><p>Comparativo mês a mês (DW por centro de custo · 2026 parcial até 13/10).</p></div>
       <span class="chip">Jan a Out</span>
     </div>
     <div class="split-2">
-      <div class="card" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="card reveal d1" style="display:flex; flex-direction:column; gap:10px;">
         <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted);">
           <strong style="color:var(--navy)">Faturamento mensal (R$ Mi)</strong>
           <span style="display:inline-flex; gap:14px;"><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#cbd5e1;margin-right:4px;"></i>2025</span><span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#1657e6;margin-right:4px;"></i>2026</span></span>
@@ -409,20 +464,20 @@
         <svg id="yoy-svg" viewBox="0 0 720 320" preserveAspectRatio="xMidYMid meet" style="width:100%; flex:1; min-height:240px;"></svg>
       </div>
       <div style="display:flex; flex-direction:column; gap:14px; justify-content:center;">
-        <div class="card"><div class="muted-t">Pico do ano (2026)</div><div style="font-size:1.95rem; font-weight:800; color:var(--cobalt); margin-top:4px;">R$ 20,3 Mi</div><div class="muted-t">Junho/2026</div></div>
-        <div class="card"><div class="muted-t">Média mensal (Jan–Set/26)</div><div style="font-size:1.95rem; font-weight:800; color:var(--navy); margin-top:4px;">R$ 10,8 Mi</div><div class="muted-t">Acima de R$ 9,3 Mi em 2025</div></div>
-        <div class="card" style="background:var(--ice);"><div class="muted-t">Parcial Outubro/26</div><div style="font-size:1.65rem; font-weight:800; color:var(--navy); margin-top:4px;">R$ 1,3 Mi</div><div class="muted-t">Consolidado até 13/10/2026</div></div>
+        <div class="card lift reveal d2"><div class="muted-t">Pico do ano (2026)</div><div style="font-size:1.95rem; font-weight:800; color:var(--cobalt); margin-top:4px;" data-count="20.3" data-prefix="R$ " data-suffix=" Mi" data-dec="1">R$ 0,0 Mi</div><div class="muted-t">Junho/2026</div></div>
+        <div class="card lift reveal d3"><div class="muted-t">Média mensal (Jan–Set/26)</div><div style="font-size:1.95rem; font-weight:800; color:var(--navy); margin-top:4px;" data-count="10.8" data-prefix="R$ " data-suffix=" Mi" data-dec="1">R$ 0,0 Mi</div><div class="muted-t">Acima de R$ 9,3 Mi em 2025</div></div>
+        <div class="card lift reveal d4" style="background:var(--ice);"><div class="muted-t">Parcial Outubro/26</div><div style="font-size:1.65rem; font-weight:800; color:var(--navy); margin-top:4px;" data-count="1.3" data-prefix="R$ " data-suffix=" Mi" data-dec="1">R$ 0,0 Mi</div><div class="muted-t">Consolidado até 13/10/2026</div></div>
       </div>
     </div>
   </section>
 
-  <!-- SLIDE 7: CRESCIMENTO YTD POR UNIDADE -->
+  <!-- SLIDE 7: COMPARATIVO YTD UNIDADE -->
   <section class="slide" data-slide="6">
-    <div class="sh">
+    <div class="sh reveal">
       <div><div class="sh-num">07 / 08 · COMPARATIVO YTD</div><h2>2025 × 2026 por <span>Unidade</span></h2><p>Evolução acumulada entre exercícios — Engenharia, Transportes, Pecém e Complexo aceleraram em 2026.</p></div>
       <span class="chip gain">Expansão</span>
     </div>
-    <div class="card" style="flex:1; display:flex; flex-direction:column; gap:10px;">
+    <div class="card reveal d1" style="flex:1; display:flex; flex-direction:column; gap:10px;">
       <div style="display:flex; justify-content:space-between; font-size:0.78rem; color:var(--muted);">
         <strong style="color:var(--navy)">Acumulado por unidade (R$ Mi)</strong>
         <span style="display:inline-flex; gap:16px;"><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#cbd5e1;margin-right:4px;"></i>2025</span><span><i style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#1657e6;margin-right:4px;"></i>2026</span></span>
@@ -431,19 +486,19 @@
     </div>
   </section>
 
-  <!-- SLIDE 8: ROADMAP & FONTES (Ref 1) -->
+  <!-- SLIDE 8: ROADMAP -->
   <section class="slide" data-slide="7">
-    <div class="sh">
+    <div class="sh reveal">
       <div><div class="sh-num">08 / 08 · ROADMAP &amp; GOVERNANÇA</div><h2>Prioridades do <span>Bimestre</span></h2><p>Quatro frentes imediatas de execução e status atual da automação das fontes de dados.</p></div>
       <span class="chip">Próximos Passos</span>
     </div>
     <div class="roadmap">
-      <div class="rm-step"><div class="rm-num">01</div><h4>Recuperar Engenharia</h4><p>Força-tarefa sobre R$ 206,6 Mi em pipeline para reduzir o gap de R$ 32,1 Mi (hoje em 20%).</p></div>
-      <div class="rm-step"><div class="rm-num">02</div><h4>Higiene de CRM</h4><p>Classificar R$ 150,0 Mi “Indefinida” padronizando sigla da unidade no título do card.</p></div>
-      <div class="rm-step"><div class="rm-num">03</div><h4>Acelerar Fechamentos</h4><p>Cadência semanal nos 77 cards em negociação (R$ 77,9 Mi) com apoio da diretoria.</p></div>
-      <div class="rm-step"><div class="rm-num" style="background:var(--gain)">04</div><h4>Automatizar Frota</h4><p>Integrar planilha OCUPAÇÃO e alinhar rateio Pecém/Engenharia direto no DW.</p></div>
+      <div class="rm-step reveal d1"><div class="rm-num">01</div><h4>Recuperar Engenharia</h4><p>Força-tarefa sobre R$ 206,6 Mi em pipeline para reduzir o gap de R$ 32,1 Mi (hoje em 20%).</p></div>
+      <div class="rm-step reveal d2"><div class="rm-num">02</div><h4>Higiene de CRM</h4><p>Classificar R$ 150,0 Mi “Indefinida” padronizando sigla da unidade no título do card.</p></div>
+      <div class="rm-step reveal d3"><div class="rm-num">03</div><h4>Acelerar Fechamentos</h4><p>Cadência semanal nos 77 cards em negociação (R$ 77,9 Mi) com apoio da diretoria.</p></div>
+      <div class="rm-step reveal d4"><div class="rm-num" style="background:var(--gain)">04</div><h4>Automatizar Frota</h4><p>Integrar planilha OCUPAÇÃO e alinhar rateio Pecém/Engenharia direto no DW.</p></div>
     </div>
-    <div class="audit-strip">
+    <div class="audit-strip reveal d5">
       <div class="audit-pill" style="background:var(--gain-soft); border-color:#a7f3d0;"><strong>✅ Automático DW</strong><br/>Wind, Norte, Complexo, funil, ganhos, YoY e gap.</div>
       <div class="audit-pill" style="background:var(--warn-soft); border-color:#fde68a;"><strong>⚠️ Rateio</strong><br/>Pecém/Engenharia difere em R$ 384k / R$ 4,45M do 4º bim.</div>
       <div class="audit-pill" style="background:var(--warn-soft); border-color:#fde68a;"><strong>⚠️ Metas</strong><br/>Tabela do DW diverge do PPT — vale a meta aprovada fixa.</div>
@@ -471,6 +526,38 @@
   </div>
 
   <script>
+    // Subtle ambient corporate constellation canvas
+    (function initCanvas(){
+      const c = document.getElementById('fx-bg');
+      if (!c || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const ctx = c.getContext('2d');
+      let W, H, pts = [];
+      const resize = () => {
+        W = c.width = innerWidth; H = c.height = innerHeight;
+        pts = Array.from({ length: 34 }, () => ({ x: Math.random()*W, y: Math.random()*H, vx: (Math.random()-0.5)*0.26, vy: (Math.random()-0.5)*0.26, r: 1.4 + Math.random()*2 }));
+      };
+      resize(); addEventListener('resize', resize);
+      function tick(){
+        ctx.clearRect(0,0,W,H);
+        for (let i=0; i<pts.length; i++){
+          const p = pts[i]; p.x += p.vx; p.y += p.vy;
+          if (p.x < 0 || p.x > W) p.vx *= -1;
+          if (p.y < 0 || p.y > H) p.vy *= -1;
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2);
+          ctx.fillStyle = 'rgba(22,87,230,0.14)'; ctx.fill();
+          for (let j=i+1; j<pts.length; j++){
+            const q = pts[j], d = Math.hypot(p.x-q.x, p.y-q.y);
+            if (d < 130){
+              ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y);
+              ctx.strokeStyle = `rgba(22,87,230,${(0.08*(1-d/130)).toFixed(3)})`; ctx.stroke();
+            }
+          }
+        }
+        requestAnimationFrame(tick);
+      }
+      tick();
+    })();
+
     const UNITS = [
       { name: 'Transportes', meta: 3992492,  y26: 3422561,  gap: 569931,   pct: 86, pipe: 6927908,   cov: 1216, y25: 1840524 },
       { name: 'Norte',       meta: 31076976, y26: 21727416, gap: 9349560,  pct: 70, pipe: 740410919, cov: 7919, y25: 24721365 },
@@ -496,12 +583,14 @@
     ul.innerHTML = UNITS.map((u, i) => {
       const col = u.pct >= 70 ? '#0ea56f' : u.pct >= 50 ? '#1657e6' : u.pct >= 35 ? '#d97706' : '#e03152';
       return `<div class="u-row${i===0?' active':''}" data-u="${i}">
-        <strong style="color:var(--navy); font-size:0.9rem;">${u.name}</strong>
+        <strong style="color:var(--navy); font-size:0.9rem;">${i+1}. ${u.name}</strong>
         <div class="u-track"><div class="u-fill" data-w="${u.pct}" style="background:${col};"></div></div>
         <span style="text-align:right; font-family:var(--mono); font-size:0.78rem; color:var(--muted);"><strong style="color:${col}">${u.pct}%</strong> · ${fmtM(u.y26)}</span>
       </div>`;
     }).join('');
+    let activeUnitIdx = 0;
     function pickUnit(i) {
+      activeUnitIdx = i;
       const u = UNITS[i] || UNITS[0];
       const col = u.pct >= 70 ? '#0ea56f' : u.pct >= 50 ? '#1657e6' : u.pct >= 35 ? '#d97706' : '#e03152';
       const C = 552.9;
@@ -533,10 +622,10 @@
         <span class="chip" style="text-align:center;">${(f.val/215888457*100).toFixed(1)}% do valor</span>
       </div>`).join('');
 
-    // Slide 5 Gap Grid (Ref 3 cards + highlighted Cobalt Hero card on Engenharia!)
-    document.getElementById('gap-grid').innerHTML = UNITS.map(u => {
+    // Slide 5 Gap Grid
+    document.getElementById('gap-grid').innerHTML = UNITS.map((u, idx) => {
       const isHero = u.name === 'Engenharia';
-      return `<div class="gap-card${isHero?' hero':''}">
+      return `<div class="gap-card reveal${isHero?' hero':''}" style="animation-delay:${(0.06*idx).toFixed(2)}s">
         <div style="display:flex; align-items:center; justify-content:space-between;">
           <div class="ico${u.pct>=70?' gain':u.pct<30&&!isHero?' loss':''}" style="width:38px;height:38px;flex-basis:38px;font-size:0.75rem;">${u.pct}%</div>
           <span class="chip${isHero?'':' gain'}" style="${isHero?'background:rgba(255,255,255,0.2);color:#fff;':''}">${u.cov.toLocaleString('pt-BR')}% do gap</span>
@@ -547,7 +636,7 @@
       </div>`;
     }).join('');
 
-    // Slide 6 YoY Monthly Chart
+    // Slide 6 YoY Monthly Chart (growing columns + hover band)
     (function(){
       const svg = document.getElementById('yoy-svg'), W = 720, H = 320, pad = { l: 46, r: 18, t: 24, b: 32 };
       const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b, maxV = Math.max(...M25, ...M26) * 1.12;
@@ -559,9 +648,11 @@
       }
       MONTHS.forEach((m, i) => {
         const cx = pad.l + i * slot + slot / 2, h1 = M25[i]/maxV*ch, h2 = M26[i]/maxV*ch;
-        out += `<g><title>${m} — 2025: ${fmtFull(M25[i])} | 2026: ${fmtFull(M26[i])}</title>
-          <rect x="${cx-bw-2}" y="${pad.t+ch-h1}" width="${bw}" height="${h1}" rx="6" fill="#cbd5e1"/>
-          <rect x="${cx+2}" y="${pad.t+ch-h2}" width="${bw}" height="${h2}" rx="6" fill="#1657e6"/>
+        const dly = (i * 0.055).toFixed(2) + 's';
+        out += `<g class="svg-grp"><title>${m} — 2025: ${fmtFull(M25[i])} | 2026: ${fmtFull(M26[i])}</title>
+          <rect class="svg-hover-bg" x="${cx-slot/2+2}" y="${pad.t-4}" width="${slot-4}" height="${ch+6}" rx="8" fill="rgba(22,87,230,0.06)"/>
+          <rect class="svg-col-bar" style="animation-delay:${dly}" x="${cx-bw-2}" y="${pad.t+ch-h1}" width="${bw}" height="${h1}" rx="6" fill="#cbd5e1"/>
+          <rect class="svg-col-bar" style="animation-delay:${(i*0.055+0.08).toFixed(2)}s" x="${cx+2}" y="${pad.t+ch-h2}" width="${bw}" height="${h2}" rx="6" fill="#1657e6"/>
           <text x="${cx+2+bw/2}" y="${pad.t+ch-h2-6}" text-anchor="middle" fill="#1657e6" font-family="DM Mono" font-size="9.5" font-weight="600">${(M26[i]/1e6).toFixed(1)}</text>
           <text x="${cx}" y="${H-10}" text-anchor="middle" fill="#586c8a" font-family="Plus Jakarta Sans" font-size="11.5" font-weight="600">${m}</text>
         </g>`;
@@ -569,7 +660,7 @@
       svg.innerHTML = out;
     })();
 
-    // Slide 7 Unit YoY Chart
+    // Slide 7 Unit YoY Chart (growing columns + hover band)
     (function(){
       const svg = document.getElementById('un-svg'), W = 920, H = 330, pad = { l: 54, r: 24, t: 28, b: 36 };
       const cw = W - pad.l - pad.r, ch = H - pad.t - pad.b, maxV = Math.max(...UNITS.flatMap(u => [u.y25, u.y26])) * 1.1;
@@ -581,9 +672,11 @@
       }
       UNITS.forEach((u, i) => {
         const cx = pad.l + i * slot + slot / 2, h1 = u.y25/maxV*ch, h2 = u.y26/maxV*ch;
-        out += `<g><title>${u.name} — 2025: ${fmtFull(u.y25)} | 2026: ${fmtFull(u.y26)}</title>
-          <rect x="${cx-bw-3}" y="${pad.t+ch-h1}" width="${bw}" height="${Math.max(4,h1)}" rx="8" fill="#cbd5e1"/>
-          <rect x="${cx+3}" y="${pad.t+ch-h2}" width="${bw}" height="${Math.max(4,h2)}" rx="8" fill="#1657e6"/>
+        const dly = (i * 0.08).toFixed(2) + 's';
+        out += `<g class="svg-grp"><title>${u.name} — 2025: ${fmtFull(u.y25)} | 2026: ${fmtFull(u.y26)}</title>
+          <rect class="svg-hover-bg" x="${cx-slot/2+4}" y="${pad.t-4}" width="${slot-8}" height="${ch+6}" rx="10" fill="rgba(22,87,230,0.06)"/>
+          <rect class="svg-col-bar" style="animation-delay:${dly}" x="${cx-bw-3}" y="${pad.t+ch-h1}" width="${bw}" height="${Math.max(4,h1)}" rx="8" fill="#cbd5e1"/>
+          <rect class="svg-col-bar" style="animation-delay:${(i*0.08+0.1).toFixed(2)}s" x="${cx+3}" y="${pad.t+ch-h2}" width="${bw}" height="${Math.max(4,h2)}" rx="8" fill="#1657e6"/>
           <text x="${cx+3+bw/2}" y="${pad.t+ch-h2-6}" text-anchor="middle" fill="#1657e6" font-family="DM Mono" font-size="10.5" font-weight="600">${(u.y26/1e6).toFixed(1)}M</text>
           <text x="${cx}" y="${H-12}" text-anchor="middle" fill="#0f213d" font-family="Plus Jakarta Sans" font-size="12" font-weight="700">${u.name}</text>
         </g>`;
@@ -591,15 +684,48 @@
       svg.innerHTML = out;
     })();
 
-    // Slides & Nav
+    // Count-up animator
+    function animateCounters(slideEl) {
+      slideEl.querySelectorAll('[data-count]').forEach(el => {
+        const target = parseFloat(el.dataset.count) || 0;
+        const dec = Number(el.dataset.dec || 0);
+        const pre = el.dataset.prefix || '', suf = el.dataset.suffix || '';
+        const t0 = performance.now(), dur = 880;
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / dur);
+          const e = 1 - Math.pow(1 - p, 3);
+          el.textContent = pre + (target * e).toFixed(dec).replace('.', ',') + suf;
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+    }
+
+    function animateCover() {
+      const arc = document.getElementById('cov-arc');
+      const pct = document.getElementById('cov-pct');
+      if (arc) { arc.style.strokeDasharray = '0 603.2'; requestAnimationFrame(() => requestAnimationFrame(() => { arc.style.strokeDasharray = '329.9 603.2'; })); }
+      if (pct) {
+        const t0 = performance.now();
+        const step = (now) => {
+          const p = Math.min(1, (now - t0) / 1100);
+          pct.textContent = (54.7 * (1 - Math.pow(1 - p, 3))).toFixed(1).replace('.', ',') + '%';
+          if (p < 1) requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }
+    }
+
+    // Slides & Navigation
     const slides = Array.from(document.querySelectorAll('.slide'));
     const dotsEl = document.getElementById('dots');
     let currentSlide = 0, totalSlides = slides.length;
     dotsEl.innerHTML = slides.map((_, i) => `<button class="dot${i===0?' active':''}" data-i="${i}" type="button"></button>`).join('');
     dotsEl.querySelectorAll('.dot').forEach(d => d.addEventListener('click', () => goTo(Number(d.dataset.i))));
+
     function animateBars() {
       document.querySelectorAll('.slide.active [data-w]').forEach((el, i) => {
-        el.style.transitionDelay = (i * 65) + 'ms';
+        el.style.transitionDelay = (i * 75) + 'ms';
         el.style.width = el.dataset.w + '%';
       });
     }
@@ -613,16 +739,32 @@
       document.getElementById('btn-prev').disabled = idx === 0;
       document.getElementById('btn-next').disabled = idx === totalSlides - 1;
       document.querySelectorAll('[data-w]').forEach(el => { if (!el.closest('.slide.active')) { el.style.transitionDelay = '0ms'; el.style.width = '0%'; } });
-      setTimeout(animateBars, 70); rcSendState();
+      if (idx === 0) animateCover();
+      if (idx === 2) { document.getElementById('ud-arc').style.strokeDasharray = '0 552.9'; setTimeout(() => pickUnit(activeUnitIdx), 120); }
+      animateCounters(slides[idx]);
+      setTimeout(animateBars, 80);
+      rcSendState();
     }
     document.getElementById('btn-prev').onclick = () => goTo(currentSlide - 1);
     document.getElementById('btn-next').onclick = () => goTo(currentSlide + 1);
     document.addEventListener('keydown', (e) => {
+      if (currentSlide === 2 && /^[1-6]$/.test(e.key)) { pickUnit(Number(e.key) - 1); return; }
       if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); goTo(currentSlide + 1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(currentSlide - 1); }
       else if (e.key.toLowerCase() === 'c') toggleRc();
       else if (e.key === 'Escape') rcModal.classList.remove('open');
     });
+
+    // Touch swipe support
+    let tx0 = 0;
+    addEventListener('touchstart', (e) => { tx0 = e.changedTouches[0].clientX; }, { passive: true });
+    addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - tx0;
+      if (Math.abs(dx) > 56) goTo(currentSlide + (dx < 0 ? 1 : -1));
+    }, { passive: true });
+
+    // Initial cover animation
+    animateCover();
 
     // MQTT WSS Remote Control Receiver
     let rcCode = sessionStorage.getItem('rmr_rc_code');
