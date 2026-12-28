@@ -35,7 +35,7 @@
   </div>
   <div id="pad">Arraste = mover laser · Toque = clicar</div>
   <script>
-    const SLIDES = ['01 Capa','02 Termômetro','03 Unidades','04 Funil','05 Gap','06 Ritmo','07 25×26','08 Roadmap'];
+    const SLIDES = ['01 Capa','02 Termômetro','03 Unidades','04 Funil','05 Gap','06 Ritmo','07 25×26','08 Roadmap','09 Fim'];
     let client = null, ready = false, code = '';
     const strip = document.getElementById('strip');
     strip.innerHTML = SLIDES.map((s,i)=>`<button class="chip${i===0?' active':''}" data-i="${i}">${s}</button>`).join('');
