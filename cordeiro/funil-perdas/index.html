@@ -659,7 +659,7 @@
       position: relative; z-index: 2; transform-origin: left center;
       transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.4s ease, border-color 0.3s ease, background 0.3s ease;
     }
-    .lt-expand-card:hover {
+    .lt-expand-card:hover, .lt-expand-card.is-rc-hover {
       transform: translate(18px, -12px) scale(1.32);
       z-index: 30;
       border-color: rgba(34, 211, 238, 0.62);
@@ -672,12 +672,12 @@
       background: rgba(0,229,255,0.1); border: 1px solid rgba(0,229,255,0.28);
       transition: all 0.25s;
     }
-    .lt-expand-card:hover .lt-expand-hint { background: rgba(0,229,255,0.22); border-color: rgba(0,229,255,0.6); }
+    .lt-expand-card:hover .lt-expand-hint, .lt-expand-card.is-rc-hover .lt-expand-hint { background: rgba(0,229,255,0.22); border-color: rgba(0,229,255,0.6); }
     .lt-bucket { transition: opacity 0.2s ease, filter 0.2s ease; cursor: default; }
     .lt-bucket rect.lt-bar { transition: filter 0.2s ease, fill-opacity 0.2s ease; }
-    .lt-bucket:hover rect.lt-bar { filter: brightness(1.22); fill-opacity: 1; }
+    .lt-bucket:hover rect.lt-bar, .lt-bucket.is-rc-hover rect.lt-bar { filter: brightness(1.22); fill-opacity: 1; }
     .lt-bucket .lt-band-bg { opacity: 0; transition: opacity 0.2s ease; }
-    .lt-bucket:hover .lt-band-bg { opacity: 1; }
+    .lt-bucket:hover .lt-band-bg, .lt-bucket.is-rc-hover .lt-band-bg { opacity: 1; }
     .ex-trend-panel {
       position: relative; z-index: 3; transform-origin: right bottom;
       flex: 1; min-height: 142px; display: flex; flex-direction: column; justify-content: space-between; gap: 4px;
@@ -685,7 +685,7 @@
       background: rgba(4, 16, 32, 0.52); border: 1px solid rgba(130, 195, 220, 0.16);
       transition: transform 0.38s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.38s ease, border-color 0.28s ease, background 0.28s ease;
     }
-    .ex-trend-panel:hover {
+    .ex-trend-panel:hover, .ex-trend-panel.is-rc-hover {
       transform: translate(-18px, -16px) scale(1.42);
       z-index: 45;
       background: rgba(6, 22, 46, 0.98);
@@ -693,12 +693,12 @@
       box-shadow: 0 34px 96px rgba(0, 0, 0, 0.88), 0 0 48px rgba(28, 200, 160, 0.28);
     }
     .ex-trend-panel .lt-expand-hint { font-size: 0.52rem; padding: 1px 6px; }
-    .ex-trend-panel:hover .lt-expand-hint { background: rgba(34,211,238,0.22); border-color: rgba(34,211,238,0.65); }
+    .ex-trend-panel:hover .lt-expand-hint, .ex-trend-panel.is-rc-hover .lt-expand-hint { background: rgba(34,211,238,0.22); border-color: rgba(34,211,238,0.65); }
     .ex-month-grp { cursor: pointer; }
     .ex-month-grp .ex-m-bg { opacity: 0; transition: opacity 0.18s ease, fill 0.18s ease, stroke 0.18s ease; }
-    .ex-month-grp:hover .ex-m-bg { opacity: 1; }
+    .ex-month-grp:hover .ex-m-bg, .ex-month-grp.is-rc-hover .ex-m-bg { opacity: 1; }
     .ex-month-grp.active .ex-m-bg { opacity: 1; fill: rgba(34,211,238,0.18); stroke: rgba(34,211,238,0.8); stroke-width: 1.3; }
-    .ex-month-grp:hover rect.ex-m-bar, .ex-month-grp.active rect.ex-m-bar { filter: brightness(1.18); }
+    .ex-month-grp:hover rect.ex-m-bar, .ex-month-grp.is-rc-hover rect.ex-m-bar, .ex-month-grp.active rect.ex-m-bar { filter: brightness(1.18); }
     .ex-month-grp.is-dimmed { opacity: 0.42; transition: opacity 0.18s ease; }
 
     /* Remote Control Receiver (TV Laser + Pairing Modal) */
@@ -3043,6 +3043,7 @@
         if (rcLastHover) {
           let prev = rcLastHover;
           while (prev && prev !== document.body && (!el || !prev.contains(el))) {
+            prev.classList?.remove('is-rc-hover');
             prev.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false, clientX: x, clientY: y }));
             prev = prev.parentElement;
           }
@@ -3052,6 +3053,7 @@
           el.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: x, clientY: y }));
           let cur = el;
           while (cur && cur !== document.body && (!rcLastHover || !cur.contains(rcLastHover))) {
+            cur.classList?.add('is-rc-hover');
             cur.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false, clientX: x, clientY: y }));
             cur = cur.parentElement;
           }
@@ -3104,7 +3106,11 @@
           rcLaser.classList.toggle('visible', rcLaserVisible);
           if (!rcLaserVisible && rcLastHover) {
             let p = rcLastHover;
-            while (p && p !== document.body) { p.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false })); p = p.parentElement; }
+            while (p && p !== document.body) {
+              p.classList?.remove('is-rc-hover');
+              p.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }));
+              p = p.parentElement;
+            }
             rcLastHover = null;
           }
           rcSendState(); break;
